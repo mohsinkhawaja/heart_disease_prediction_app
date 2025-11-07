@@ -1,0 +1,6 @@
+# Ignore virtual environment and IDE configs
+.venv/
+.idea/
+__pycache__/
+*.pyc
+.env

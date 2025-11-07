@@ -1,0 +1,185 @@
+import 'package:frontend/features/doctor_dashboard/document_upload/view/doctor_document_view.dart';
+import 'package:frontend/features/admin_dashboard/doctor_approval/presentation/bindings/doctor_approval_binding.dart';
+import 'package:frontend/core/middleware/route_guard.dart';
+import 'package:frontend/features/admin_dashboard/doctor_approval/presentation/view/doctor_approval_view.dart';
+import 'package:frontend/features/admin_dashboard/dashboard/presentation/bindings/admin_dashboard_binding.dart';
+import 'package:frontend/features/admin_dashboard/dashboard/presentation/view/admin_dashboard_view.dart';
+import 'package:frontend/features/admin_dashboard/user_management/presentation/bindings/user_management_binding.dart';
+import 'package:frontend/features/admin_dashboard/user_management/presentation/view/user_management_view.dart';
+import 'package:frontend/features/auth/admin_auth/presentation/bindings/admin_login_binding.dart';
+import 'package:frontend/features/auth/admin_auth/presentation/view/admin_login_view.dart';
+import 'package:frontend/features/auth/auth_common_features/bindings/forgot_password_binding.dart';
+import 'package:frontend/features/auth/auth_common_features/bindings/user_type_selection_binding.dart';
+import 'package:frontend/features/auth/auth_common_features/view/forgot_password_view.dart';
+import 'package:frontend/features/auth/auth_common_features/view/user_type_selection_view.dart';
+import 'package:frontend/features/auth/doctor_auth/presentation/bindings/doctor_login_binding.dart';
+import 'package:frontend/features/auth/doctor_auth/presentation/bindings/doctor_register_binding.dart';
+import 'package:frontend/features/auth/doctor_auth/presentation/view/doctor_login_view.dart';
+import 'package:frontend/features/auth/doctor_auth/presentation/view/doctor_register_view.dart';
+import 'package:frontend/features/auth/patient_auth/presentation/bindings/patient_login_binding.dart';
+import 'package:frontend/features/auth/patient_auth/presentation/bindings/patient_register_binding.dart';
+import 'package:frontend/features/auth/patient_auth/presentation/view/patient_login_view.dart';
+import 'package:frontend/features/auth/patient_auth/presentation/view/patient_register_view.dart';
+import 'package:frontend/features/splash/splash_view.dart';
+import 'package:frontend/features/splash/splash_binding.dart';
+import 'package:get/get.dart';
+import '../features/patient_dashboard/dashboard/presentation/view/patient_dashboard_view.dart';
+import '../features/patient_dashboard/dashboard/presentation/view/patient_home_view.dart';
+import '../features/patient_dashboard/dashboard/presentation/bindings/patient_dashboard_binding.dart';
+import '../features/patient_dashboard/dashboard/presentation/bindings/patient_home_binding.dart';
+
+import '../features/patient_dashboard/patient_profile/presentation/view/patient_profile_view.dart';
+import '../features/patient_dashboard/patient_profile/presentation/bindings/patient_profile_binding.dart';
+
+import '../features/ecg_analysis/presentation/view/ecg_upload_view.dart';
+import '../features/ecg_analysis/presentation/bindings/ecg_analysis_binding.dart';
+
+// Multi-modal AI Analysis
+import '../features/ecg_analysis/presentation/view/multi_modal_upload_view.dart';
+import '../features/ecg_analysis/presentation/bindings/multi_modal_upload_binding.dart';
+import '../features/ecg_analysis/presentation/view/enhanced_results_view.dart';
+import '../features/ecg_analysis/presentation/bindings/enhanced_results_binding.dart';
+
+// Notifications
+import '../features/notifications/presentation/view/notification_view.dart';
+import '../features/notifications/presentation/bindings/notification_binding.dart';
+
+import 'app_routes.dart';
+
+class AppPages {
+  static const String initial = AppRoutes.splash;
+
+  static final routes = [
+    // Splash and Authentication
+    GetPage(
+      name: AppRoutes.splash,
+      page: () => const SplashView(),
+      binding: SplashBinding(),
+    ),
+    GetPage(
+      name: AppRoutes.userTypeSelection,
+      page: () => const UserTypeSelectionView(),
+      binding: UserTypeSelectionBinding(),
+    ),
+
+    // Patient Authentication
+    GetPage(
+      name: AppRoutes.patientLogin,
+      page: () => const PatientLoginView(),
+      binding: PatientLoginBinding(),
+    ),
+    GetPage(
+      name: AppRoutes.patientRegister,
+      page: () => const PatientRegisterView(),
+      binding: PatientRegisterBinding(),
+    ),
+
+    // Doctor Authentication
+    GetPage(
+      name: AppRoutes.doctorLogin,
+      page: () => const DoctorLoginView(),
+      binding: DoctorLoginBinding(),
+    ),
+    GetPage(
+      name: AppRoutes.doctorRegister,
+      page: () => const DoctorRegisterView(),
+      binding: DoctorRegisterBinding(),
+    ),
+    // Forgot password
+    GetPage(
+      name: AppRoutes.forgotPassword,
+      page: () => const ForgotPasswordView(),
+      binding: ForgotPasswordBinding(),
+    ),
+    // Patient Dashboard
+    GetPage(
+      name: AppRoutes.patientHome,
+      page: () => const PatientHomeView(),
+      binding: PatientHomeBinding(),
+    ),
+    GetPage(
+      name: AppRoutes.patientDashboard,
+      page: () => const PatientDashboardView(),
+      binding: PatientDashboardBinding(),
+    ),
+
+    // Patient Profile
+    GetPage(
+      name: AppRoutes.patientProfile,
+      page: () => const PatientProfileView(),
+      binding: PatientProfileBinding(),
+    ),
+
+    // ECG Analysis
+    GetPage(
+      name: AppRoutes.ecgUpload,
+      page: () => const ECGUploadView(),
+      binding: ECGAnalysisBinding(),
+    ),
+
+    GetPage(
+      name: AppRoutes.ecgResults,
+      page: () => const EnhancedResultsView(),
+      binding: EnhancedResultsBinding(),
+    ),
+
+    // Multi-Modal AI Analysis
+    GetPage(
+      name: AppRoutes.multiModalUpload,
+      page: () => const MultiModalUploadView(),
+      binding: MultiModalUploadBinding(),
+    ),
+
+    GetPage(
+      name: AppRoutes.enhancedResults,
+      page: () => const EnhancedResultsView(),
+      binding: EnhancedResultsBinding(),
+    ),
+
+    // Notifications
+    GetPage(
+      name: AppRoutes.notifications,
+      page: () => const NotificationView(),
+      binding: NotificationBinding(),
+    ),
+
+    // Doctor Dashboard
+    GetPage(
+      name: AppRoutes.doctorDocuments,
+      page: () => const DoctorDocumentView(),
+    ),
+    // GetPage(
+    //   name: AppRoutes.patientList,
+    //   page: () => const PatientListView(),
+    //   binding: DoctorDashboardBinding(),
+    // ),
+    // GetPage(
+    //   name: AppRoutes.ecgReview,
+    //   page: () => const ECGReviewView(),
+    //   binding: ECGReviewBinding(),
+    // ),
+
+    // Admin Dashboard
+    GetPage(
+      name: AppRoutes.adminDashboard,
+      page: () => const AdminDashboardView(),
+      binding: AdminDashboardBinding(),
+      middlewares: [RouteGuard()],
+    ),
+    GetPage(
+      name: AppRoutes.adminLogin,
+      page: () => const AdminLoginView(),
+      binding: AdminLoginBinding(),
+    ),
+    GetPage(
+      name: AppRoutes.userManagement,
+      page: () => const UserManagementView(),
+      binding: UserManagementBinding(),
+    ),
+    GetPage(
+      name: AppRoutes.doctorApproval,
+      page: () => const DoctorApprovalView(),
+      binding: DoctorApprovalBinding(),
+    ),
+  ];
+}

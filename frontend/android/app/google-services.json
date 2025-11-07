@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1058288439899",
+    "project_id": "heart-disease-prediction-1a14c",
+    "storage_bucket": "heart-disease-prediction-1a14c.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1058288439899:android:65a22f72e22d6be44aa57e",
+        "android_client_info": {
+           "package_name": "com.heartdisease.prediction"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCEYCwFBu5gHp77K8sLHEYNgBJwI14UVbk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
