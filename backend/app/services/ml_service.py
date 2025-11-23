@@ -1,75 +1,133 @@
-"""Machine Learning service layer for ECG & related medical model inference.
+"""Machine Learning service layer for ECG image analysis using ResNet18 model.
 
-Refactored to support multi-model usage via the unified inference facade
-(`ai_models.inference.multi_model_inference`). Existing public method
-`analyze_ecg` preserved for backward compatibility (image-based ECG).
+Provides ECG image analysis with 6 cardiac condition classifications:
+- Normal sinus rhythm
+- Myocardial Infarction (Heart Attack)
+- Ventricular Ectopic (PVC)
+- Supraventricular Ectopic (PAC)
+- Fusion Beat
+- Unclassifiable
 """
 import os
 import json
 import logging
 from datetime import datetime
 from typing import Dict, Any, List, Optional
+from PIL import Image
 
 import numpy as np
 
 from app.core.config import settings
-from ai_models.inference.multi_model_inference import get_inference
+
+# Import the ECG predictor
+try:
+    from ai_models.ecg_predictor import get_ecg_predictor
+    ECG_PREDICTOR_AVAILABLE = True
+except ImportError as e:
+    logging.warning(f"ECG predictor not available: {e}")
+    ECG_PREDICTOR_AVAILABLE = False
 
 logger = logging.getLogger(__name__)
 
 
 class MLService:
-    """Service for ML-based ECG (image) analysis + access to other models."""
+    """Service for ML-based ECG image analysis using ResNet18 model."""
 
     def __init__(self):
-        # Legacy class names kept (these may not perfectly match newer models)
+        # Actual class names from trained ResNet18 model (6 classes)
         self.class_names = [
-            "Normal",
-            "Atrial Fibrillation",
-            "Atrial Flutter",
-            "Ventricular Tachycardia",
-            "Ventricular Fibrillation",
-            "Bradycardia",
-            "Tachycardia",
-            "Premature Ventricular Contraction",
-            "Abnormal"
+            "Fusion Beat",  # F
+            "Myocardial Infarction",  # M
+            "Normal",  # N
+            "Unclassifiable",  # Q
+            "Supraventricular Ectopic",  # S
+            "Ventricular Ectopic"  # V
         ]
         self.confidence_threshold = 0.7
-        self._inference = get_inference()
+        
+        # Initialize ECG predictor
+        self._predictor = None
+        if ECG_PREDICTOR_AVAILABLE:
+            try:
+                self._predictor = get_ecg_predictor()
+                logger.info("ECG predictor initialized successfully")
+            except Exception as e:
+                logger.error(f"Failed to initialize ECG predictor: {e}")
+                self._predictor = None
 
     async def analyze_ecg(self, processed_data: Dict[str, Any]) -> Dict[str, Any]:
-        """Analyze ECG image (backward compatible entrypoint)."""
-        input_data = processed_data.get("processed_data")
-        if input_data is None:
-            return await self._fallback_analysis(processed_data)
+        """
+        Analyze ECG image using ResNet18 model.
+        
+        Args:
+            processed_data: Dictionary containing either:
+                - 'file_path': path to ECG image file
+                - 'image_bytes': raw image bytes
+                - 'processed_data': preprocessed image array
+        
+        Returns:
+            Dictionary with prediction results, confidence, details, and recommendations
+        """
         try:
-            arr = np.array(input_data, dtype=np.float32)
-            # Some preprocessing pipelines may deliver single-channel; expand to 3 if model expects 3
-            if arr.ndim == 4 and arr.shape[-1] == 1:
-                arr = np.repeat(arr, 3, axis=-1)
-            result = self._inference.predict_ecg_image(arr)
-            if "error" in result:
-                logger.warning(f"Falling back due to inference error: {result['error']}")
+            # Check if predictor is available
+            if self._predictor is None:
+                logger.warning("ECG predictor not available, using fallback")
                 return await self._fallback_analysis(processed_data)
-            raw_probs = result["result"]["raw_output"]
-            predicted_class_idx = int(result["result"]["top_index"]) if result["result"].get("top_index") is not None else 0
-            confidence = float(raw_probs[predicted_class_idx]) if raw_probs else 0.0
-            predicted_class = self.class_names[predicted_class_idx] if predicted_class_idx < len(self.class_names) else f"Class_{predicted_class_idx}"
-            inference_time = result.get("metadata", {}).get("inference_time")  # placeholder
-            analysis_details = await self._generate_detailed_analysis(np.array(raw_probs), processed_data, inference_time or 0.0)
-            recommendations = await self._generate_recommendations(predicted_class, confidence, analysis_details)
-            meta = result.get("metadata", {})
+            
+            # Get image from processed_data
+            image_input = None
+            
+            if 'file_path' in processed_data:
+                image_input = processed_data['file_path']
+            elif 'image_bytes' in processed_data:
+                image_input = processed_data['image_bytes']
+            elif 'processed_data' in processed_data:
+                # Convert numpy array to PIL Image if needed
+                arr = np.array(processed_data['processed_data'])
+                if arr.ndim == 4:  # Batch dimension
+                    arr = arr[0]
+                if arr.ndim == 3 and arr.shape[-1] == 3:
+                    # Convert to uint8 if needed
+                    if arr.max() <= 1.0:
+                        arr = (arr * 255).astype(np.uint8)
+                    image_input = Image.fromarray(arr.astype(np.uint8))
+                else:
+                    logger.warning("Unexpected array shape, using fallback")
+                    return await self._fallback_analysis(processed_data)
+            else:
+                logger.error("No valid image input found in processed_data")
+                return await self._fallback_analysis(processed_data)
+            
+            # Run prediction
+            start_time = datetime.utcnow()
+            prediction_result = self._predictor.predict(image_input)
+            processing_time = (datetime.utcnow() - start_time).total_seconds()
+            
+            # Get recommendations
+            recommendations = self._predictor.get_recommendations(prediction_result)
+            
+            # Generate detailed analysis
+            analysis_details = await self._generate_detailed_analysis_from_prediction(
+                prediction_result, 
+                processed_data,
+                processing_time
+            )
+            
+            # Format response
             return {
-                "prediction": predicted_class,
-                "confidence": confidence,
-                "details": analysis_details,
-                "recommendations": recommendations,
-                "inference_time": inference_time or analysis_details.get("inference_metrics", {}).get("processing_time", 0.0),
-                "model_version": meta.get("trained_at") or meta.get("version") or "unknown",
-                "timestamp": datetime.utcnow().isoformat()
+                'prediction': prediction_result['prediction'],
+                'confidence': prediction_result['confidence'],
+                'details': analysis_details,
+                'recommendations': recommendations,
+                'inference_time': processing_time,
+                'model_version': 'ResNet18_ECG_v1.0',
+                'timestamp': datetime.utcnow().isoformat(),
+                'severity': prediction_result.get('severity', 'unknown'),
+                'requires_immediate_attention': prediction_result.get('requires_immediate_attention', False)
             }
-        except Exception as e:  # pragma: no cover - defensive
-            logger.error(f"Error in analyze_ecg: {e}")
+            
+        except Exception as e:
+            logger.error(f"Error in analyze_ecg: {str(e)}", exc_info=True)
             return await self._fallback_analysis(processed_data)
     
     async def _generate_detailed_analysis(
@@ -120,13 +178,61 @@ class MLService:
                 "uncertainty_score": 1.0
             }
     
+    async def _generate_detailed_analysis_from_prediction(
+        self,
+        prediction_result: Dict[str, Any],
+        processed_data: Dict[str, Any],
+        inference_time: float
+    ) -> Dict[str, Any]:
+        """Generate detailed analysis from ECG predictor results"""
+        
+        try:
+            probabilities = prediction_result.get('probabilities', {})
+            
+            # Get top 3 predictions
+            sorted_probs = sorted(probabilities.items(), key=lambda x: x[1], reverse=True)[:3]
+            top_predictions = [
+                {
+                    "condition": condition,
+                    "probability": float(prob),
+                    "confidence_level": self._get_confidence_level(prob)
+                }
+                for condition, prob in sorted_probs
+            ]
+            
+            # Calculate uncertainty (entropy)
+            prob_values = np.array(list(probabilities.values()))
+            entropy = -np.sum(prob_values * np.log(prob_values + 1e-8))
+            
+            return {
+                "top_predictions": top_predictions,
+                "uncertainty_score": float(entropy),
+                "confidence_distribution": probabilities,
+                "severity": prediction_result.get('severity', 'unknown'),
+                "medical_description": prediction_result.get('medical_description', ''),
+                "inference_metrics": {
+                    "processing_time": inference_time,
+                    "model_confidence": prediction_result.get('confidence', 0.0),
+                    "prediction_entropy": float(entropy)
+                },
+                "all_probabilities": prediction_result.get('all_probabilities', [])
+            }
+            
+        except Exception as e:
+            logger.error(f"Error generating detailed analysis from prediction: {str(e)}")
+            return {
+                "error": "Could not generate detailed analysis",
+                "top_predictions": [],
+                "uncertainty_score": 1.0
+            }
+    
     async def _generate_recommendations(
         self,
         prediction: str,
         confidence: float,
         details: Dict[str, Any]
     ) -> List[str]:
-        """Generate medical recommendations based on analysis"""
+        """Generate medical recommendations based on analysis (updated for 6 classes)"""
         
         recommendations = []
         
@@ -134,62 +240,69 @@ class MLService:
         if confidence < self.confidence_threshold:
             recommendations.append("Low confidence prediction - consider retaking ECG or consulting a cardiologist")
         
-        # Condition-specific recommendations
+        # Condition-specific recommendations (updated for 6 classes)
         if prediction == "Normal":
             if confidence > 0.9:
-                recommendations.append("ECG appears normal - maintain regular heart health monitoring")
+                recommendations.append("✅ ECG appears normal - maintain regular heart health monitoring")
             else:
                 recommendations.append("ECG likely normal - continue routine monitoring")
         
-        elif "Atrial Fibrillation" in prediction:
+        elif prediction == "Myocardial Infarction":
             recommendations.extend([
-                "Irregular heart rhythm detected - immediate medical consultation recommended",
-                "Monitor for symptoms like palpitations, dizziness, or shortness of breath",
-                "Consider anticoagulation therapy as advised by your doctor"
+                "🚨 CRITICAL: Possible heart attack detected - seek immediate emergency care",
+                "Call emergency services (911) immediately",
+                "Do not drive yourself to the hospital",
+                "Chew aspirin if not allergic (as advised by emergency services)",
+                "This is a life-threatening emergency"
             ])
         
-        elif "Ventricular" in prediction:
+        elif prediction == "Ventricular Ectopic":
             recommendations.extend([
-                "Serious arrhythmia detected - seek immediate medical attention",
-                "Do not delay medical consultation",
-                "Monitor vital signs closely"
+                "⚠️ Premature ventricular contractions detected",
+                "Consult a cardiologist as soon as possible",
+                "Monitor for symptoms: palpitations, dizziness, chest pain",
+                "Avoid caffeine, alcohol, and strenuous exercise until evaluated",
+                "May require further cardiac monitoring (Holter monitor)"
             ])
         
-        elif "Tachycardia" in prediction:
+        elif prediction == "Supraventricular Ectopic":
             recommendations.extend([
-                "Fast heart rate detected - consult with healthcare provider",
-                "Monitor triggers such as caffeine, stress, or medications",
-                "Consider lifestyle modifications"
+                "Premature atrial contractions detected",
+                "Schedule an appointment with your healthcare provider",
+                "Monitor for palpitations or irregular heartbeat",
+                "Reduce caffeine and stress",
+                "Generally not immediately dangerous but requires evaluation"
             ])
         
-        elif "Bradycardia" in prediction:
+        elif prediction == "Fusion Beat":
             recommendations.extend([
-                "Slow heart rate detected - medical evaluation recommended",
-                "Monitor for symptoms like fatigue, dizziness, or fainting",
-                "Review current medications with your doctor"
+                "Mixed cardiac activity (fusion beat) detected",
+                "Consult with a cardiologist for detailed evaluation",
+                "May require further testing (Holter monitor, stress test)",
+                "Monitor for symptoms and keep a diary"
             ])
         
-        else:  # Abnormal or other conditions
+        elif prediction == "Unclassifiable":
             recommendations.extend([
-                "Abnormal ECG pattern detected - medical consultation recommended",
-                "Follow up with a cardiologist for detailed evaluation",
-                "Avoid strenuous activities until cleared by a doctor"
+                "ECG pattern requires expert cardiologist review",
+                "Schedule consultation with a cardiac specialist",
+                "Bring this report to your appointment",
+                "May need additional diagnostic tests"
             ])
-        
-        # Quality-based recommendations
-        image_quality = details.get("image_quality", {})
-        if image_quality.get("quality_score", 100) < 70:
-            recommendations.append("Consider retaking ECG with better image quality for more accurate analysis")
         
         # Uncertainty-based recommendations
         uncertainty = details.get("uncertainty_score", 0)
         if uncertainty > 0.8:
-            recommendations.append("High uncertainty in prediction - professional medical review strongly recommended")
+            recommendations.append("⚠️ High uncertainty in prediction - professional medical review strongly recommended")
         
         # General recommendations
         recommendations.extend([
-            "This AI analysis is for screening purposes only and should not replace professional medical advice",
-            "Always consult with a qualified cardiologist for proper diagnosis and treatment"
+            "",
+            "📋 IMPORTANT NOTES:",
+            "• This AI analysis is for screening purposes only",
+            "• Always consult with a qualified cardiologist for proper diagnosis",
+            "• Do not use this as a substitute for professional medical advice",
+            "• A certified cardiologist will review this analysis"
         ])
         
         return recommendations

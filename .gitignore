@@ -1,6 +1,48 @@
-# Ignore virtual environment and IDE configs
+# Python virtual environments
 .venv/
+venv/
+env/
+ENV/
+*.egg-info/
+
+# IDE configs
 .idea/
+.vscode/
+*.swp
+*.swo
+
+# Python cache
 __pycache__/
 *.pyc
+*.pyo
+*.pyd
+
+# Environment variables
 .env
+.env.local
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Logs
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Backend specific
+backend/ecg_images/*
+!backend/ecg_images/.gitkeep
+backend/reports/*
+!backend/reports/.gitkeep
+backend/data/*
+!backend/data/.gitkeep
+
+# Model checkpoints (keep only final models)
+*.ckpt
+*.pt
+!*_finetuned*.pth
+!*_final*.pth

@@ -20,6 +20,8 @@ from app.schemas.auth import UserCreate
 from app.schemas.auth import UserResponse, AdminCreate
 router = APIRouter()
 
+router = APIRouter(prefix="/admin", tags=["Admin"])
+
 @router.post("/create-initial-user", status_code=status.HTTP_201_CREATED)
 async def create_initial_admin_user(db: Session = Depends(get_db)):
     """
@@ -92,6 +94,7 @@ async def create_initial_admin_user(db: Session = Depends(get_db)):
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to create admin user: {str(e)}"
         )
+
 @router.get("/dashboard/stats")
 async def get_admin_dashboard_stats(
     current_admin: User = Depends(get_current_admin_user),

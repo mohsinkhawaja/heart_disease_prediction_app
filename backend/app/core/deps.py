@@ -14,6 +14,17 @@ from app.models.user import User
 # HTTP Bearer token scheme
 security = HTTPBearer()
 
+def role_required(role: str):
+    """Dependency to restrict route access based on user role"""
+    def wrapper(current_user=Depends(get_current_user)):
+        if current_user.user_type != role:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access forbidden: insufficient privileges"
+            )
+        return current_user
+    return wrapper
+
 def get_db() -> Generator:
     """Database dependency"""
     try:

@@ -14,7 +14,6 @@ import 'routes/app_pages.dart';
 import 'routes/app_routes.dart';
 
 bool _firebaseReady = false;
-
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 

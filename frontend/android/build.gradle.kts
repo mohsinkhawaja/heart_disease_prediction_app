@@ -8,10 +8,10 @@ buildscript {
     }
 
     dependencies {
-        // Corrected: Apply the Kotlin plugin with the updated version
-        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version")  // Apply the updated Kotlin plugin
-        // You can add other dependencies here if necessary
-    }
+    classpath("com.android.tools.build:gradle:8.9.1")   // REQUIRED
+    classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version")
+}
+
 }
 
 allprojects {

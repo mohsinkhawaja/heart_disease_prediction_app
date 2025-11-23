@@ -8,10 +8,6 @@ from typing import List, Optional
 import os
 import shutil
 from datetime import datetime
-import numpy as np
-import cv2
-from ai_models.inference.multi_model_inference import get_inference
-from app.schemas.predict import PredictRequest, PredictResponse, PredictionResult
 
 from app.core.database import get_db
 from app.core.deps import get_current_user, get_current_patient_user
@@ -34,101 +30,26 @@ router = APIRouter()
 
 @router.get("/model-status")
 async def model_status():
-    """Return load / metadata status for all deployed medical AI models."""
+    """Return ECG model status"""
     service = MLService()
-    return {"models": service.system_status()}
-
-
-@router.post("/predict", response_model=PredictResponse)
-@with_timing("unified_predict")
-async def unified_predict(
-    payload: PredictRequest,
-    current_user: User = Depends(get_current_user)
-):
-    """Unified prediction endpoint for all deployed medical AI models.
-
-    Image model accepts 2D/3D arrays (auto-resize to 224x224). Signal models accept 1D numeric arrays.
-    """
-    warnings = []
-    model_name = payload.model
-    raw_data = payload.data
-    np_data = np.array(raw_data, dtype=np.float32)
-
-    if payload.reshape:
-        try:
-            np_data = np_data.reshape(tuple(payload.reshape))
-        except Exception:
-            raise HTTPException(status_code=400, detail="Invalid reshape for provided data length")
-
-    expected_shapes = {"ecg_image": (224, 224), "arrhythmia": (187,), "heart_sound": (3000,)}
-
-    if model_name == "ecg_image":
-        if np_data.ndim == 1:
-            side = int(np.sqrt(np_data.size))
-            if side * side != np_data.size:
-                raise HTTPException(status_code=400, detail="Cannot infer square image from flat array")
-            np_data = np_data.reshape(side, side)
-        if np_data.ndim == 2:
-            np_data = cv2.resize(np_data, expected_shapes[model_name])
-            np_data = np_data[:, :, None]
-        elif np_data.ndim == 3 and np_data.shape[:2] != expected_shapes[model_name]:
-            np_data = cv2.resize(np_data, expected_shapes[model_name])
-        if np_data.shape[-1] == 1:
-            np_data = np.repeat(np_data, 3, axis=-1)
-        if np_data.max() > 1.0:
-            np_data = np_data / 255.0
-        model_input = np_data.reshape(1, 224, 224, 3)
-    else:
-        target_len = expected_shapes[model_name][0]
-        if np_data.ndim > 1:
-            np_data = np_data.flatten()
-        if np_data.size > target_len:
-            warnings.append("Input truncated to expected length")
-            np_data = np_data[:target_len]
-        elif np_data.size < target_len:
-            pad = target_len - np_data.size
-            warnings.append("Input zero-padded to expected length")
-            np_data = np.pad(np_data, (0, pad))
-        std = float(np.std(np_data))
-        if std > 0:
-            np_data = (np_data - float(np.mean(np_data))) / (std + 1e-8)
-        model_input = np_data.reshape(1, target_len, 1)
-
-    inference = get_inference()
-    start = datetime.utcnow()
-    pred = inference.predict("ecg_image" if model_name == "ecg_image" else model_name, model_input)
-    elapsed_ms = (datetime.utcnow() - start).total_seconds() * 1000.0
-    if "error" in pred:
-        raise HTTPException(status_code=500, detail=pred["error"])
-
-    raw_output = pred["result"].get("raw_output", [])
-    top_index = pred["result"].get("top_index")
-    top_probability = None
-    if top_index is not None and 0 <= top_index < len(raw_output):
-        top_probability = float(raw_output[top_index])
-
-    labels = None
-    if model_name == "ecg_image":
-        labels = MLService().class_names
-    elif raw_output:
-        labels = [f"Class_{i}" for i in range(len(raw_output))]
-
-    response = PredictResponse(
-        model=model_name,
-        input_shape=list(np.array(payload.data).shape),
-        processed_shape=list(model_input.shape),
-        result=PredictionResult(
-            top_index=top_index,
-            top_probability=top_probability,
-            raw_output=[float(x) for x in raw_output],
-            labels=labels,
-        ),
-        metadata=pred.get("metadata", {}),
-        processing_ms=round(elapsed_ms, 2),
-        warnings=warnings,
-        timestamp=datetime.utcnow().isoformat(),
-    )
-    return response
+    try:
+        if service._predictor is not None:
+            return {
+                "status": "loaded",
+                "model": "ResNet18_ECG",
+                "classes": service.class_names,
+                "device": str(service._predictor.device)
+            }
+        else:
+            return {
+                "status": "not_loaded",
+                "error": "ECG predictor not available"
+            }
+    except Exception as e:
+        return {
+            "status": "error",
+            "error": str(e)
+        }
 
 @router.post("/upload", response_model=ECGRecordResponse)
 async def upload_ecg(
@@ -199,108 +120,6 @@ async def upload_ecg(
     
     return ecg_record
 
-@router.post("/upload-signal")
-async def upload_arrhythmia_signal(
-    data: List[float],
-    current_user: User = Depends(get_current_patient_user),
-    db: Session = Depends(get_db)
-):
-    """Upload raw 1D ECG beat sequence (length ~187) for arrhythmia model analysis.
-    Stores a minimal ECGRecord with AI analysis (no file)."""
-    if not data or len(data) < 50:
-        raise HTTPException(status_code=400, detail="Insufficient signal length")
-    np_data = np.array(data, dtype=np.float32)
-    inference = get_inference()
-    target_len = 187
-    if np_data.size > target_len:
-        np_data = np_data[:target_len]
-    elif np_data.size < target_len:
-        np_data = np.pad(np_data, (0, target_len - np_data.size))
-    # normalize
-    std = float(np.std(np_data))
-    if std > 0:
-        np_data = (np_data - float(np.mean(np_data))) / (std + 1e-8)
-    model_input = np_data.reshape(1, target_len, 1)
-    start = datetime.utcnow()
-    pred = inference.predict("arrhythmia", model_input)
-    elapsed = (datetime.utcnow() - start).total_seconds()
-    if "error" in pred:
-        raise HTTPException(status_code=500, detail=pred["error"])
-    raw_output = pred["result"].get("raw_output", [])
-    top_idx = pred["result"].get("top_index")
-    confidence = float(raw_output[top_idx]) if top_idx is not None and top_idx < len(raw_output) else None
-    ecg_record = ECGRecord(
-        patient_id=current_user.id,
-        original_filename="arrhythmia_signal",
-        file_path="",  # no physical file
-        file_size=None,
-        ai_prediction=f"Class_{top_idx}" if top_idx is not None else None,
-        confidence_score=confidence,
-        analysis_details={
-            "model": "arrhythmia",
-            "raw_output": raw_output,
-            "top_index": top_idx
-        },
-        processing_time=elapsed,
-    priority_level="normal",
-    record_type="signal"
-    )
-    db.add(ecg_record)
-    db.commit()
-    db.refresh(ecg_record)
-    logger.info({"event":"drift_stat","model":"arrhythmia","mean":float(np.mean(np_data)),"std":float(np.std(np_data))})
-    return ecg_record
-
-@router.post("/upload-heart-sound")
-async def upload_heart_sound(
-    data: List[float],
-    current_user: User = Depends(get_current_patient_user),
-    db: Session = Depends(get_db)
-):
-    """Upload processed heart sound features (length ~3000) for heart sound model analysis."""
-    if not data or len(data) < 500:
-        raise HTTPException(status_code=400, detail="Insufficient heart sound feature length")
-    np_data = np.array(data, dtype=np.float32)
-    target_len = 3000
-    if np_data.size > target_len:
-        np_data = np_data[:target_len]
-    elif np_data.size < target_len:
-        np_data = np.pad(np_data, (0, target_len - np_data.size))
-    std = float(np.std(np_data))
-    if std > 0:
-        np_data = (np_data - float(np.mean(np_data))) / (std + 1e-8)
-    model_input = np_data.reshape(1, target_len, 1)
-    inference = get_inference()
-    start = datetime.utcnow()
-    pred = inference.predict("heart_sound", model_input)
-    elapsed = (datetime.utcnow() - start).total_seconds()
-    if "error" in pred:
-        raise HTTPException(status_code=500, detail=pred["error"])
-    raw_output = pred["result"].get("raw_output", [])
-    top_idx = pred["result"].get("top_index")
-    confidence = float(raw_output[top_idx]) if top_idx is not None and top_idx < len(raw_output) else None
-    ecg_record = ECGRecord(
-        patient_id=current_user.id,
-        original_filename="heart_sound_features",
-        file_path="",
-        file_size=None,
-        ai_prediction=f"Class_{top_idx}" if top_idx is not None else None,
-        confidence_score=confidence,
-        analysis_details={
-            "model": "heart_sound",
-            "raw_output": raw_output,
-            "top_index": top_idx
-        },
-        processing_time=elapsed,
-    priority_level="normal",
-    record_type="heart_sound"
-    )
-    db.add(ecg_record)
-    db.commit()
-    db.refresh(ecg_record)
-    logger.info({"event":"drift_stat","model":"heart_sound","mean":float(np.mean(np_data)),"std":float(np.std(np_data))})
-    return ecg_record
-
 @router.post("/analyze/{record_id}", response_model=ECGAnalysisResult)
 async def analyze_ecg(
     record_id: int,
@@ -325,12 +144,13 @@ async def analyze_ecg(
         )
     
     # Initialize services
-    ecg_service = ECGService()
     ml_service = MLService()
     
     try:
-        # Process ECG file
-        processed_data = await ecg_service.process_ecg_file(ecg_record.file_path)
+        # Prepare data for ML service - pass file_path directly
+        processed_data = {
+            'file_path': ecg_record.file_path
+        }
         
         # Run ML analysis
         start_time = datetime.utcnow()
@@ -344,9 +164,16 @@ async def analyze_ecg(
         ecg_record.processing_time = processing_time
         
         # Set priority based on analysis
-        if analysis_result['confidence'] > 0.8 and 'abnormal' in analysis_result['prediction'].lower():
+        severity = analysis_result.get('severity', 'unknown')
+        requires_attention = analysis_result.get('requires_immediate_attention', False)
+        
+        if requires_attention or severity == 'critical':
             ecg_record.requires_immediate_attention = True
+            ecg_record.priority_level = "urgent"
+        elif severity == 'severe':
             ecg_record.priority_level = "high"
+        elif severity == 'moderate':
+            ecg_record.priority_level = "normal"
         
         db.commit()
         db.refresh(ecg_record)
@@ -360,36 +187,12 @@ async def analyze_ecg(
         )
         
     except Exception as e:
+        logger.error(f"Analysis failed for record {record_id}: {str(e)}", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Analysis failed: {str(e)}"
         )
-@router.post("/analyze")
-async def analyze_ecg(file: UploadFile = File(...), db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    # Save uploaded file
-    save_path = f"ecg_images/{file.filename}"
-    with open(save_path, "wb") as f:
-        f.write(await file.read())
 
-    # Load and preprocess the ECG signal or image here (convert to numpy array)
-    ecg_signal = preprocess_ecg_image(save_path)  # implement separately
-
-    # Run inference
-    from app.ai_model.ecg_inference import ECGInference
-    model = ECGInference()
-    result = model.predict(ecg_signal)
-
-    # Store result in DB (linked with user)
-    ecg_record = ECGReport(
-        user_id=current_user.id,
-        file_path=save_path,
-        result=result["class_index"],
-        probabilities=result["probabilities"],
-    )
-    db.add(ecg_record)
-    db.commit()
-
-    return {"status": "success", "prediction": result}
 
 @router.get("/records", response_model=ECGListResponse)
 async def get_ecg_records(
