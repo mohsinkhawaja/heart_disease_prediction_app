@@ -459,3 +459,107 @@ async def delete_ecg_record(
     db.commit()
     
     return {"message": "ECG record deleted successfully"}
+
+@router.post("/records/{record_id}/generate-report")
+async def generate_ecg_report(
+    record_id: int,
+    report_options: dict = None,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """Generate PDF report for ECG record"""
+    from app.services.pdf_service import PDFService
+    
+    # Get ECG record
+    ecg_record = db.query(ECGRecord).filter(ECGRecord.id == record_id).first()
+    if not ecg_record:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="ECG record not found"
+        )
+    
+    # Check permissions
+    if current_user.user_type == "patient" and ecg_record.patient_id != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied"
+        )
+    
+    # Initialize PDF service
+    pdf_service = PDFService()
+    
+    try:
+        # Default options
+        options = {
+            'include_ai_analysis': True,
+            'include_doctor_review': True,
+            'include_recommendations': True,
+            'format': 'pdf',
+            'enhanced': False
+        }
+        
+        # Override with provided options
+        if report_options:
+            options.update(report_options)
+        
+        # Generate report
+        report_path = await pdf_service.generate_ecg_report(ecg_record, options)
+        
+        # Update ECG record with report path
+        ecg_record.report_path = report_path
+        ecg_record.report_status = "completed"
+        db.commit()
+        
+        return {
+            "message": "Report generated successfully",
+            "report_id": ecg_record.id,
+            "report_path": report_path,
+            "download_url": f"/api/ecg/reports/{record_id}/download"
+        }
+        
+    except Exception as e:
+        logger.error(f"Error generating report for record {record_id}: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to generate report: {str(e)}"
+        )
+
+@router.get("/reports/{record_id}/download")
+async def download_ecg_report(
+    record_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """Download ECG report PDF"""
+    from fastapi.responses import FileResponse
+    
+    # Get ECG record
+    ecg_record = db.query(ECGRecord).filter(ECGRecord.id == record_id).first()
+    if not ecg_record:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="ECG record not found"
+        )
+    
+    # Check permissions
+    if current_user.user_type == "patient" and ecg_record.patient_id != current_user.id:
+        if current_user.user_type == "doctor" and ecg_record.reviewed_by_id != current_user.id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access denied"
+            )
+    
+    # Check if report exists
+    if not ecg_record.report_path or not os.path.exists(ecg_record.report_path):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Report not found. Please generate the report first."
+        )
+    
+    # Return file
+    filename = os.path.basename(ecg_record.report_path)
+    return FileResponse(
+        path=ecg_record.report_path,
+        filename=filename,
+        media_type='application/pdf'
+    )

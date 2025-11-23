@@ -9,14 +9,19 @@ import '../constants/app_strings.dart';
 import 'session_service.dart';
 
 class ApiService extends GetxService {
+  // API Base URL Configuration
+  // For Android Emulator: use 10.0.2.2 (maps to host machine's localhost)
+  // For Physical Device: replace with your computer's local IP (find with: ipconfig on Windows, ifconfig on Mac/Linux)
+  // For iOS Simulator: use localhost
+  // For Web: use localhost
   static String baseUrl =
       kIsWeb
           ? 'http://localhost:8000'
           : (kDebugMode
               ? (Platform.isAndroid
-                  ? 'http://192.168.0.104:8000'
-                  : 'http://localhost:8000')
-              : 'https://your-production-url.com');
+                  ? 'http://10.0.2.2:8000' // Android Emulator
+                  : 'http://localhost:8000') // iOS Simulator
+              : 'https://your-production-url.com'); // Production
 
   late SessionService _sessionService;
 
