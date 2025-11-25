@@ -51,6 +51,8 @@ class User(Base):
     last_login = Column(DateTime(timezone=True), nullable=True)
     otp_code = Column(String(10), nullable=True)
     otp_expiry = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
     # The following two fields have been REMOVED as the OTP fields are used for this purpose
     # reset_token = Column(String(255), nullable=True)
     # reset_token_expiry = Column(DateTime(timezone=True), nullable=True)

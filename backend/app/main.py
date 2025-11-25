@@ -104,11 +104,11 @@ app.mount("/static", StaticFiles(directory="ecg_images"), name="static")
 app.mount("/reports", StaticFiles(directory="reports"), name="reports")
 
 # Include routers
-app.include_router(auth.router)
-app.include_router(patient.router)
-app.include_router(ecg.router)
-app.include_router(doctor.router)
-app.include_router(admin.router)
+app.include_router(auth.router, prefix="/api/auth", tags=["Auth"])
+app.include_router(patient.router, prefix="/api/patient", tags=["Patient"])
+app.include_router(ecg.router, prefix="/api/ecg", tags=["ECG"])
+app.include_router(doctor.router, prefix="/api/doctor", tags=["Doctor"])
+app.include_router(admin.router, prefix="/api/admin", tags=["Admin"])
 # complaint and feedback routers are implemented under app.api; import if available
 try:
     from app.api.complaints import router as complaints_router
@@ -122,9 +122,9 @@ try:
 except Exception:
     pass
 
-app.include_router(doctor_documents.router)
+app.include_router(doctor_documents.router, prefix="/api/doctor-documents", tags=["Doctor Documents"])
 try:
-    app.include_router(doctor_documents.admin_router)
+    app.include_router(doctor_documents.admin_router, prefix="/api/admin/documents", tags=["Admin Documents"])
 except Exception:
     # admin_router may not be present; ignore if missing
     pass

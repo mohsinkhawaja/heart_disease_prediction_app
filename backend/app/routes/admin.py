@@ -18,9 +18,9 @@ from app.schemas.feedback import FeedbackResponse, FeedbackModerationRequest, Fe
 from app.core.security import get_password_hash
 from app.schemas.auth import UserCreate
 from app.schemas.auth import UserResponse, AdminCreate
-router = APIRouter()
 
-router = APIRouter(prefix="/admin", tags=["Admin"])
+router = APIRouter(tags=["Admin"])
+
 
 @router.post("/create-initial-user", status_code=status.HTTP_201_CREATED)
 async def create_initial_admin_user(db: Session = Depends(get_db)):

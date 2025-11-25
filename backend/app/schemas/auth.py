@@ -7,10 +7,37 @@ class UserBase(BaseModel):
     full_name: str
     phone: Optional[str] = None
 
-# New schema for creating an admin user, bypassing the validator
-class AdminCreate(UserBase):
+# Patient-specific registration schema
+class PatientCreate(UserBase):
     password: str
+    age: Optional[int] = None
+    gender: Optional[str] = None
+    medical_history: Optional[str] = None
+    emergency_contact: Optional[str] = None
+    blood_type: Optional[str] = None
+    
+    @validator('password')
+    def validate_password(cls, v):
+        if len(v) < 8:
+            raise ValueError('Password must be at least 8 characters long')
+        return v
 
+# Doctor-specific registration schema
+class DoctorCreate(UserBase):
+    password: str
+    specialization: str  # Required for doctors
+    license_number: str  # Required for doctors
+    years_experience: int  # Required for doctors
+    education: str  # Required for doctors
+    consultation_fee: Optional[float] = None
+    
+    @validator('password')
+    def validate_password(cls, v):
+        if len(v) < 8:
+            raise ValueError('Password must be at least 8 characters long')
+        return v
+
+# Generic user creation (for backward compatibility - DEPRECATED)
 class UserCreate(UserBase):
     password: str
     user_type: str
@@ -41,10 +68,49 @@ class UserCreate(UserBase):
             raise ValueError('Password must be at least 8 characters long')
         return v
 
+# Admin creation schema
+class AdminCreate(UserBase):
+    password: str
+
 class UserLogin(BaseModel):
     email: EmailStr
     password: str
 
+# Base response with common fields
+class UserResponseBase(UserBase):
+    id: int
+    user_type: str
+    is_active: bool
+    is_approved: bool
+    is_verified: bool
+    created_at: datetime
+    
+    class Config:
+        from_attributes = True
+
+# Patient-specific response
+class PatientResponse(UserResponseBase):
+    age: Optional[int] = None
+    gender: Optional[str] = None
+    medical_history: Optional[str] = None
+    emergency_contact: Optional[str] = None
+    blood_type: Optional[str] = None
+
+# Doctor-specific response
+class DoctorResponse(UserResponseBase):
+    specialization: Optional[str] = None
+    license_number: Optional[str] = None
+    years_experience: Optional[int] = None
+    education: Optional[str] = None
+    consultation_fee: Optional[float] = None
+    rating: Optional[float] = None
+    total_ratings: Optional[int] = None
+
+# Admin-specific response (only base fields, no extra fields)
+class AdminResponse(UserResponseBase):
+    pass
+
+# Generic user response (for backward compatibility - shows all fields)
 class UserResponse(UserBase):
     id: int
     user_type: str

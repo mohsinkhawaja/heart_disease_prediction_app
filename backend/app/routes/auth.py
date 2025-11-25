@@ -20,7 +20,9 @@ from app.core.config import settings
 from app.core.deps import get_current_user, get_current_active_user
 from app.models.user import User
 from app.schemas.auth import (
-    UserCreate, UserLogin, UserResponse, TokenResponse, RefreshTokenRequest,
+    UserCreate, PatientCreate, DoctorCreate, UserLogin, 
+    UserResponse, PatientResponse, DoctorResponse, AdminResponse,
+    TokenResponse, RefreshTokenRequest,
     PasswordResetRequest, PasswordResetConfirm, OTPVerificationRequest,
     ChangePasswordRequest, UserUpdateRequest, AdminCreate, GoogleAuthRequest
 )
@@ -29,13 +31,58 @@ from app.services.auth_service import AuthService as DBAuthService
 router = APIRouter()
 security = HTTPBearer()
 
+@router.post("/register/patient", response_model=UserResponse)
+async def register_patient(
+    user_data: PatientCreate,
+    db: Session = Depends(get_db)
+):
+    """Register a new patient
+    
+    Only patient-specific fields are required:
+    - email, full_name, phone, password
+    - age, gender, medical_history, emergency_contact, blood_type (all optional)
+    """
+    # Convert to dict and add user_type
+    user_dict = user_data.dict()
+    user_dict['user_type'] = 'patient'
+    
+    # Create UserCreate object for internal processing
+    user_create = UserCreate(**user_dict)
+    return await _register_user_internal(user_create, db)
+
+@router.post("/register/doctor", response_model=UserResponse)
+async def register_doctor(
+    user_data: DoctorCreate,
+    db: Session = Depends(get_db)
+):
+    """Register a new doctor
+    
+    Only doctor-specific fields are required:
+    - email, full_name, phone, password
+    - specialization, license_number, years_experience, education (all required)
+    - consultation_fee (optional)
+    
+    Note: Doctor accounts require admin approval before they can login.
+    Upload credentials using /register/doctor/upload-credentials endpoint.
+    """
+    # Convert to dict and add user_type
+    user_dict = user_data.dict()
+    user_dict['user_type'] = 'doctor'
+    
+    # Create UserCreate object for internal processing
+    user_create = UserCreate(**user_dict)
+    return await _register_user_internal(user_create, db)
+
 @router.post("/register", response_model=UserResponse)
 async def register_user(
     user_data: UserCreate,
     db: Session = Depends(get_db)
 ):
-    """Register a new user (patient or doctor)"""
-    
+    """Generic registration (kept for backward compatibility)"""
+    return await _register_user_internal(user_data, db)
+
+async def _register_user_internal(user_data: UserCreate, db: Session):
+    """Internal registration logic"""
     existing_user = db.query(User).filter(User.email == user_data.email).first()
     if existing_user:
         raise HTTPException(
@@ -100,18 +147,51 @@ async def upload_doctor_credentials(
     
     return {"message": "Credentials uploaded successfully", "file_path": file_path}
 
-@router.post("/login", response_model=TokenResponse)
-async def login_user(
-    user_credentials: UserLogin, # <-- CORRECTED: Expecting a JSON body
+@router.post("/login/patient", response_model=TokenResponse)
+async def login_patient(
+    user_credentials: UserLogin,
     db: Session = Depends(get_db)
 ):
-    """Authenticate user and return access token"""
-    
+    """Login for patients"""
+    return await _login_user_internal(user_credentials, db, required_role="patient")
+
+@router.post("/login/doctor", response_model=TokenResponse)
+async def login_doctor(
+    user_credentials: UserLogin,
+    db: Session = Depends(get_db)
+):
+    """Login for doctors"""
+    return await _login_user_internal(user_credentials, db, required_role="doctor")
+
+@router.post("/login/admin", response_model=TokenResponse)
+async def login_admin(
+    user_credentials: UserLogin,
+    db: Session = Depends(get_db)
+):
+    """Login for admins"""
+    return await _login_user_internal(user_credentials, db, required_role="admin")
+
+@router.post("/login", response_model=TokenResponse)
+async def login_user(
+    user_credentials: UserLogin,
+    db: Session = Depends(get_db)
+):
+    """Generic login"""
+    return await _login_user_internal(user_credentials, db)
+
+async def _login_user_internal(user_credentials: UserLogin, db: Session, required_role: Optional[str] = None):
+    """Internal login logic"""
     user = db.query(User).filter(User.email == user_credentials.email).first()
     if not user or not verify_password(user_credentials.password, user.password_hash):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password"
+        )
+    
+    if required_role and user.user_type != required_role:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Access denied. User is not a {required_role}"
         )
     
     if not user.is_active:
@@ -240,12 +320,57 @@ async def google_oauth_login(
     db: Session = Depends(get_db)
 ):
     """Exchange a Google ID token for application JWT credentials.
+    
+    DEPRECATED: Use /google/register or /google/signin instead.
 
     Flow:
     1. Frontend obtains ID token (client-side Google Sign-In)
     2. Sends token here
     3. We verify signature & claims, upsert user, issue access/refresh pair
     """
+    return await _google_oauth_internal(payload, db, allow_create=True, allow_signin=True)
+
+@router.post("/google/register", response_model=TokenResponse)
+async def google_oauth_register(
+    payload: GoogleAuthRequest,
+    db: Session = Depends(get_db)
+):
+    """Register a new user with Google OAuth.
+    
+    This endpoint only allows registration. If the user already exists,
+    it will return an error.
+    
+    Flow:
+    1. Frontend obtains ID token (client-side Google Sign-In)
+    2. Sends token with user_type (patient/doctor)
+    3. We verify signature & claims, create user, issue access/refresh pair
+    """
+    return await _google_oauth_internal(payload, db, allow_create=True, allow_signin=False)
+
+@router.post("/google/signin", response_model=TokenResponse)
+async def google_oauth_signin(
+    payload: GoogleAuthRequest,
+    db: Session = Depends(get_db)
+):
+    """Sign in an existing user with Google OAuth.
+    
+    This endpoint only allows sign-in. If the user doesn't exist,
+    it will return an error.
+    
+    Flow:
+    1. Frontend obtains ID token (client-side Google Sign-In)
+    2. Sends token here
+    3. We verify signature & claims, sign in user, issue access/refresh pair
+    """
+    return await _google_oauth_internal(payload, db, allow_create=False, allow_signin=True)
+
+async def _google_oauth_internal(
+    payload: GoogleAuthRequest,
+    db: Session,
+    allow_create: bool = True,
+    allow_signin: bool = True
+):
+    """Internal Google OAuth logic shared by all Google auth endpoints."""
     id_token = payload.id_token
     if not id_token:
         raise HTTPException(status_code=400, detail="Missing id_token")
@@ -279,11 +404,25 @@ async def google_oauth_login(
         if not google_email:
             raise HTTPException(status_code=401, detail="Invalid Google ID token")
 
-    # Upsert user
+    # Check if user exists
     user = db.query(User).filter(User.email == google_email).first()
-    creating = False
+    
+    if user and not allow_signin:
+        # User exists but we're in register-only mode
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Email is already registered. Please sign in instead."
+        )
+    
+    if not user and not allow_create:
+        # User doesn't exist but we're in signin-only mode
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No account found with this Google account. Please register first."
+        )
+    
+    # Create user if doesn't exist
     if not user:
-        creating = True
         user_type = payload.user_type if payload.user_type in ("patient", "doctor") else "patient"
         user = User(
             email=google_email,
@@ -301,6 +440,20 @@ async def google_oauth_login(
         db.add(user)
         db.commit()
         db.refresh(user)
+    
+    # Check if doctor is approved
+    if user.user_type == "doctor" and not user.is_approved:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Doctor account is pending approval"
+        )
+    
+    # Check if user is active
+    if not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Account is deactivated"
+        )
 
     # Issue tokens
     access_token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
