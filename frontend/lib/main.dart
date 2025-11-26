@@ -4,33 +4,33 @@ import 'package:frontend/core/config/app_dependencies.dart';
 import 'package:frontend/core/bindings/initial_bindings.dart';
 import 'package:get/get.dart';
 // Firebase
-import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_crashlytics/firebase_crashlytics.dart';
-import 'package:firebase_analytics/firebase_analytics.dart';
-import 'firebase_options.dart';
+// import 'package:firebase_core/firebase_core.dart';
+// import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+// import 'package:firebase_analytics/firebase_analytics.dart';
+// import 'firebase_options.dart';
 import 'core/theme/app_theme.dart';
 import 'core/constants/app_strings.dart';
 import 'routes/app_pages.dart';
 import 'routes/app_routes.dart';
 
-bool _firebaseReady = false;
+// bool _firebaseReady = false;
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   // Initialize Firebase
-  try {
-    await Firebase.initializeApp(
-      options: DefaultFirebaseOptions.currentPlatform,
-    );
-    _firebaseReady = true;
-    // Set up Crashlytics error handling (non-blocking)
-    FlutterError.onError = (FlutterErrorDetails details) {
-      FirebaseCrashlytics.instance.recordFlutterError(details);
-    };
-  } catch (e) {
-    // Firebase not configured yet (placeholder options) - continue without it
-    _firebaseReady = false;
-  }
+  // try {
+  //   await Firebase.initializeApp(
+  //     options: DefaultFirebaseOptions.currentPlatform,
+  //   );
+  //   _firebaseReady = true;
+  //   // Set up Crashlytics error handling (non-blocking)
+  //   FlutterError.onError = (FlutterErrorDetails details) {
+  //     FirebaseCrashlytics.instance.recordFlutterError(details);
+  //   };
+  // } catch (e) {
+  //   // Firebase not configured yet (placeholder options) - continue without it
+  //   _firebaseReady = false;
+  // }
 
   // Optionally set analytics observer later via navigatorObservers
 
@@ -58,7 +58,7 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final analytics = _firebaseReady ? FirebaseAnalytics.instance : null;
+    // final analytics = _firebaseReady ? FirebaseAnalytics.instance : null;
     return GetMaterialApp(
       title: AppStrings.appName,
       debugShowCheckedModeBanner: false,
@@ -68,9 +68,9 @@ class MyApp extends StatelessWidget {
       defaultTransition: Transition.fade,
       transitionDuration: const Duration(milliseconds: 200),
       smartManagement: SmartManagement.full,
-      navigatorObservers: [
-        if (analytics != null) FirebaseAnalyticsObserver(analytics: analytics),
-      ],
+      // navigatorObservers: [
+      //   if (analytics != null) FirebaseAnalyticsObserver(analytics: analytics),
+      // ],
     );
   }
 }

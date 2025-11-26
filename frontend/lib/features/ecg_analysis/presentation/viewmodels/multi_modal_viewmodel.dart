@@ -1,12 +1,14 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:frontend/core/services/api_service.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'dart:convert';
 import 'package:frontend/core/services/audio_service.dart';
 import 'package:frontend/routes/app_routes.dart';
+import 'package:universal_io/io.dart';
 
 class MultiModalViewModel extends GetxController {
   final ApiService _apiService = Get.find<ApiService>();
@@ -18,7 +20,7 @@ class MultiModalViewModel extends GetxController {
 
   // Observable properties
   final selectedAnalysisType = 'ecg_image'.obs;
-  final selectedFile = Rx<File?>(null);
+  final selectedFile = Rx<XFile?>(null);
   final signalData = <double>[].obs;
   final audioData = <double>[].obs;
   final isLoading = false.obs;
@@ -59,7 +61,7 @@ class MultiModalViewModel extends GetxController {
       );
 
       if (pickedFile != null) {
-        selectedFile.value = File(pickedFile.path);
+        selectedFile.value = pickedFile;
       }
     } catch (e) {
       Get.snackbar(

@@ -7,7 +7,7 @@ import 'package:frontend/core/shared_widgets/loading_overlay.dart';
 import 'package:frontend/features/auth/doctor_auth/presentation/viewmodels/doctor_login_viewmodel.dart';
 import 'package:frontend/features/auth/widgets/auth_button.dart';
 import 'package:frontend/features/auth/widgets/custom_text_field.dart';
-import 'package:frontend/features/auth/widgets/google_signin_button.dart';
+
 import 'package:frontend/routes/app_routes.dart';
 import 'package:get/get.dart';
 
@@ -132,30 +132,6 @@ class DoctorLoginView extends GetView<DoctorLoginViewModel> {
                   ),
 
                   const SizedBox(height: 24),
-
-                  // Divider
-                  const Row(
-                    children: [
-                      Expanded(child: Divider()),
-                      Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 16),
-                        child: Text('OR'),
-                      ),
-                      Expanded(child: Divider()),
-                    ],
-                  ),
-
-                  const SizedBox(height: 24),
-
-                  // Google Sign In Button
-                  Obx(
-                    () => GoogleSignInButton(
-                      onPressed: controller.signInWithGoogle,
-                      isLoading: controller.isGoogleSignInLoading.value,
-                      accentColor: AppColors.doctor,
-                      text: 'Continue with Google',
-                    ),
-                  ),
 
                   const SizedBox(height: 24),
 

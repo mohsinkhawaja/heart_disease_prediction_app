@@ -1,9 +1,12 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:frontend/features/patient_dashboard/dashboard/presentation/viewmodel/patient_home_viewmodel.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:universal_io/io.dart';
+import 'package:path_provider/path_provider.dart';
+// ignore: avoid_web_libraries_in_flutter
+import 'dart:html' as html show AnchorElement, Blob, Url;
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_strings.dart';
@@ -23,7 +26,7 @@ class ECGAnalysisViewModel extends GetxController {
   // Observable properties
   final RxBool isLoading = false.obs;
   final RxString loadingMessage = 'Please wait...'.obs;
-  final Rx<File?> selectedFile = Rx<File?>(null);
+  final Rx<XFile?> selectedFile = Rx<XFile?>(null);
   final RxString selectedPriority = 'normal'.obs;
   final Rx<ECGRecord?> analysisResult = Rx<ECGRecord?>(null);
 
@@ -107,7 +110,7 @@ class ECGAnalysisViewModel extends GetxController {
         imageQuality: 90,
       );
       if (image != null) {
-        selectedFile.value = File(image.path);
+        selectedFile.value = image;
       }
     } catch (e) {
       Get.snackbar(
@@ -128,7 +131,7 @@ class ECGAnalysisViewModel extends GetxController {
         imageQuality: 90,
       );
       if (image != null) {
-        selectedFile.value = File(image.path);
+        selectedFile.value = image;
       }
     } catch (e) {
       Get.snackbar(
@@ -228,14 +231,30 @@ class ECGAnalysisViewModel extends GetxController {
       loadingMessage.value = 'Downloading PDF...';
       final response = await _apiService.downloadEcgReportRaw(record.id);
       final bytes = response.bodyBytes;
-      final directory = await getApplicationDocumentsDirectory();
-      final filePath =
-          '${directory.path}/ECG_Report_${record.id}_${DateTime.now().millisecondsSinceEpoch}.pdf';
-      final file = File(filePath);
-      await file.writeAsBytes(bytes, flush: true);
+
+      if (kIsWeb) {
+        // Web download
+        final blob = html.Blob([bytes]);
+        final url = html.Url.createObjectUrlFromBlob(blob);
+        html.AnchorElement(href: url)
+          ..setAttribute(
+            'download',
+            'ECG_Report_${record.id}_${DateTime.now().millisecondsSinceEpoch}.pdf',
+          )
+          ..click();
+        html.Url.revokeObjectUrl(url);
+      } else {
+        // Mobile download
+        final directory = await getApplicationDocumentsDirectory();
+        final filePath =
+            '${directory.path}/ECG_Report_${record.id}_${DateTime.now().millisecondsSinceEpoch}.pdf';
+        final file = File(filePath);
+        await file.writeAsBytes(bytes, flush: true);
+      }
+
       Get.snackbar(
         AppStrings.success,
-        'Report saved to documents folder',
+        kIsWeb ? 'Report downloaded' : 'Report saved to documents folder',
         snackPosition: SnackPosition.BOTTOM,
       );
     } catch (e) {

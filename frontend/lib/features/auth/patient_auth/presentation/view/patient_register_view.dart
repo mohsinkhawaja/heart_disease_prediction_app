@@ -9,6 +9,7 @@ import 'package:frontend/features/auth/widgets/auth_button.dart';
 import 'package:frontend/features/auth/widgets/custom_text_field.dart';
 import 'package:frontend/features/auth/widgets/phone_input_field.dart';
 import 'package:frontend/features/auth/widgets/google_signin_button.dart';
+import 'package:frontend/routes/app_routes.dart';
 import 'package:get/get.dart';
 
 class PatientRegisterView extends GetView<PatientRegisterViewModel> {
@@ -369,7 +370,7 @@ class PatientRegisterView extends GetView<PatientRegisterViewModel> {
                         ),
                       ),
                       TextButton(
-                        onPressed: () => Get.back(),
+                        onPressed: () => Get.offNamed(AppRoutes.patientLogin),
                         child: Text(
                           AppStrings.login,
                           style: AppFonts.bodyMedium.copyWith(

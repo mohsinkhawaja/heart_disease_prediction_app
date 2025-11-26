@@ -5,7 +5,6 @@ import 'package:frontend/core/shared_widgets/loading_overlay.dart';
 import 'package:frontend/features/auth/widgets/custom_text_field.dart';
 import 'package:frontend/features/ecg_analysis/presentation/viewmodels/ecg_analysis_viewmodel.dart';
 import 'package:get/get.dart';
-import 'dart:io';
 
 class ECGUploadView extends GetView<ECGAnalysisViewModel> {
   const ECGUploadView({super.key});
@@ -230,9 +229,11 @@ class ECGUploadView extends GetView<ECGAnalysisViewModel> {
     );
   }
 
-  Widget _buildSelectedFileWidget(File file) {
-    final fileName = file.path.split('/').last;
-    final fileSize = file.lengthSync();
+  Widget _buildSelectedFileWidget(dynamic file) {
+    final fileName =
+        controller.selectedFile.value?.path.split('/').last ?? 'Unknown';
+    // File size will be shown as "N/A" on web since we can't get it synchronously
+    final fileSize = 0; // Placeholder, actual size not available on web
 
     return Column(
       children: [
@@ -271,7 +272,7 @@ class ECGUploadView extends GetView<ECGAnalysisViewModel> {
                       overflow: TextOverflow.ellipsis,
                     ),
                     Text(
-                      _formatFileSize(fileSize),
+                      fileSize > 0 ? _formatFileSize(fileSize) : 'Size: N/A',
                       style: const TextStyle(
                         fontSize: 12,
                         color: AppColors.textSecondary,

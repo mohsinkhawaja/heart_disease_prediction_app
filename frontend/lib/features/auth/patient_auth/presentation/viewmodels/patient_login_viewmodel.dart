@@ -23,8 +23,11 @@ class PatientLoginViewModel extends GetxController {
 
   @override
   void onClose() {
-    emailController.dispose();
-    passwordController.dispose();
+    // Delayed disposal to ensure all widget rebuilds complete before disposing
+    Future.delayed(const Duration(milliseconds: 100), () {
+      emailController.dispose();
+      passwordController.dispose();
+    });
     super.onClose();
   }
 
@@ -38,12 +41,10 @@ class PatientLoginViewModel extends GetxController {
     if (value == null || value.isEmpty) {
       return AppStrings.fieldRequired;
     }
-
     final emailRegex = RegExp(r'^[^@]+@[^@]+\.[^@]+');
     if (!emailRegex.hasMatch(value)) {
       return AppStrings.invalidEmail;
     }
-
     return null;
   }
 
@@ -52,16 +53,17 @@ class PatientLoginViewModel extends GetxController {
     if (value == null || value.isEmpty) {
       return AppStrings.fieldRequired;
     }
-
     if (value.length < 8) {
       return AppStrings.passwordTooShort;
     }
-
     return null;
   }
 
   /// Login user
   Future<void> login() async {
+    // 1. Unfocus keyboard immediately to prevent 'disposed' errors
+    FocusManager.instance.primaryFocus?.unfocus();
+
     if (!formKey.currentState!.validate()) {
       return;
     }
@@ -75,10 +77,9 @@ class PatientLoginViewModel extends GetxController {
       );
 
       if (success) {
-        // Check if user is actually a patient
         if (_authService.isPatient) {
-          Get.offAllNamed(AppRoutes.splash);
-          // Get.offAllNamed(AppRoutes.patientHome);
+          // Success: Clear stack and go home
+          Get.offAllNamed(AppRoutes.patientHome);
         } else {
           Get.snackbar(
             AppStrings.error,
@@ -101,28 +102,31 @@ class PatientLoginViewModel extends GetxController {
 
   /// Navigate to registration
   void goToRegister() {
+    // Unfocus keyboard first
+    FocusManager.instance.primaryFocus?.unfocus();
+    // Use .toNamed so Login page stays active (no dispose error)
     Get.toNamed(AppRoutes.patientRegister);
   }
 
   /// Navigate to forgot password
   void goToForgotPassword() {
+    FocusManager.instance.primaryFocus?.unfocus();
     Get.toNamed(AppRoutes.forgotPassword);
   }
 
   /// Sign in with Google
   Future<void> signInWithGoogle() async {
+    // Unfocus first
+    FocusManager.instance.primaryFocus?.unfocus();
+
     try {
       isGoogleSignInLoading.value = true;
-
-      // Use the comprehensive Google Auth service
       final success = await _googleAuthService.signInWithGoogle();
 
       if (success) {
-        // Navigate to appropriate home screen based on auth service
         final homeRoute = _authService.getHomeRoute();
         Get.offAllNamed(homeRoute);
       }
-      // Error handling is done within the GoogleAuthService
     } catch (e) {
       Get.snackbar(
         AppStrings.error,

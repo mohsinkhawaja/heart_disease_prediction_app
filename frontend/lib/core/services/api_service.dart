@@ -1,10 +1,11 @@
 // frontend/lib/core/services/api_service.dart
 
-import 'dart:io';
+import 'package:universal_io/io.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:get/get.dart';
 import 'package:flutter/foundation.dart';
+import 'package:image_picker/image_picker.dart';
 import '../constants/app_strings.dart';
 import 'session_service.dart';
 
@@ -51,14 +52,18 @@ class ApiService extends GetxService {
   }
 
   Future<String?> _getStoredToken() async {
-    // Simple token storage - in production, use secure storage
+    // Try to get from memory first
+    if (_currentToken != null) return _currentToken;
+
+    // Fallback to session service
+    _currentToken = await _sessionService.getAccessToken();
     return _currentToken;
   }
 
   String? _currentToken;
 
   Future<String?> _getToken() async {
-    return _currentToken;
+    return _getStoredToken();
   }
 
   Future<void> _setToken(String? token) async {
@@ -81,6 +86,7 @@ class ApiService extends GetxService {
         errorMessage = 'HTTP ${response.statusCode}: ${response.reasonPhrase}';
       }
       if (response.statusCode == 401) {
+        _currentToken = null;
         _sessionService.clearSession();
         Get.offAllNamed('/user-type-selection');
       }
@@ -171,7 +177,7 @@ class ApiService extends GetxService {
 
   Future<Map<String, dynamic>> uploadFile(
     String endpoint,
-    File file, {
+    XFile file, {
     Map<String, String>? fields,
   }) async {
     try {
@@ -183,7 +189,13 @@ class ApiService extends GetxService {
       if (headers.containsKey('Authorization')) {
         request.headers['Authorization'] = headers['Authorization']!;
       }
-      request.files.add(await http.MultipartFile.fromPath('file', file.path));
+
+      // Use bytes for web compatibility
+      final bytes = await file.readAsBytes();
+      request.files.add(
+        http.MultipartFile.fromBytes('file', bytes, filename: file.name),
+      );
+
       if (fields != null) {
         request.fields.addAll(fields);
       }
@@ -201,13 +213,38 @@ class ApiService extends GetxService {
   }
 
   // Authentication endpoints
-  Future<Map<String, dynamic>> login(String email, String password) async =>
-      await post(
-        '/api/auth/login',
+  Future<Map<String, dynamic>> login(
+    String email,
+    String password, {
+    String? userType,
+  }) async {
+    try {
+      final endpoint =
+          userType != null ? '/api/auth/login/$userType' : '/api/auth/login';
+      final response = await post(
+        endpoint,
         data: {'email': email, 'password': password},
       );
-  Future<Map<String, dynamic>> register(Map<String, dynamic> userData) async =>
-      await post('/api/auth/register', data: userData);
+      return response;
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  Future<Map<String, dynamic>> register(Map<String, dynamic> userData) async {
+    try {
+      final userType = userData['user_type'];
+      final endpoint =
+          userType != null
+              ? '/api/auth/register/$userType'
+              : '/api/auth/register';
+      final response = await post(endpoint, data: userData);
+      return response;
+    } catch (e) {
+      rethrow;
+    }
+  }
+
   Future<Map<String, dynamic>> refreshToken(String refreshToken) async =>
       await post('/api/auth/refresh', data: {'refresh_token': refreshToken});
   Future<Map<String, dynamic>> getCurrentUser() async =>
@@ -774,7 +811,7 @@ class ApiService extends GetxService {
 
   // ECG endpoints
   Future<Map<String, dynamic>> uploadEcg(
-    File file, {
+    XFile file, {
     String? symptoms,
     String? patientNotes,
     String priorityLevel = 'normal',

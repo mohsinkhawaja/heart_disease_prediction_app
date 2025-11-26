@@ -8,9 +8,10 @@ import 'package:frontend/features/auth/doctor_auth/presentation/viewmodels/docto
 import 'package:frontend/features/auth/widgets/auth_button.dart';
 import 'package:frontend/features/auth/widgets/custom_text_field.dart';
 import 'package:frontend/features/auth/widgets/file_upload_field.dart';
+import 'package:frontend/routes/app_routes.dart';
 import 'package:frontend/features/auth/widgets/phone_input_field.dart';
 import 'package:frontend/features/auth/widgets/specialization_dropdown.dart';
-import 'package:frontend/features/auth/widgets/google_signin_button.dart';
+
 import 'package:get/get.dart';
 
 class DoctorRegisterView extends GetView<DoctorRegisterViewModel> {
@@ -55,31 +56,6 @@ class DoctorRegisterView extends GetView<DoctorRegisterViewModel> {
 
                   const SizedBox(height: 32),
 
-                  // Google Sign Up Option
-                  Obx(
-                    () => GoogleSignInButton(
-                      onPressed: controller.signUpWithGoogle,
-                      isLoading: controller.isGoogleSignInLoading.value,
-                      accentColor: AppColors.doctor,
-                      text: 'Sign up with Google',
-                    ),
-                  ),
-
-                  const SizedBox(height: 24),
-
-                  // Divider
-                  const Row(
-                    children: [
-                      Expanded(child: Divider()),
-                      Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 16),
-                        child: Text('OR'),
-                      ),
-                      Expanded(child: Divider()),
-                    ],
-                  ),
-
-                  const SizedBox(height: 32), // Personal Information Section
                   _SectionHeader(title: 'Personal Information'),
 
                   const SizedBox(height: 16),
@@ -381,7 +357,7 @@ class DoctorRegisterView extends GetView<DoctorRegisterViewModel> {
                         ),
                       ),
                       TextButton(
-                        onPressed: () => Get.back(),
+                        onPressed: () => Get.offNamed(AppRoutes.doctorLogin),
                         child: Text(
                           AppStrings.login,
                           style: AppFonts.bodyMedium.copyWith(

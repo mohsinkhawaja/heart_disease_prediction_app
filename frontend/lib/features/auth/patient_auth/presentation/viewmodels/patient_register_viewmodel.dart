@@ -41,14 +41,17 @@ class PatientRegisterViewModel extends GetxController {
 
   @override
   void onClose() {
-    fullNameController.dispose();
-    emailController.dispose();
-    phoneController.dispose();
-    ageController.dispose();
-    emergencyContactController.dispose();
-    medicalHistoryController.dispose();
-    passwordController.dispose();
-    confirmPasswordController.dispose();
+    // Delayed disposal to ensure all widget rebuilds complete before disposing
+    Future.delayed(const Duration(milliseconds: 100), () {
+      fullNameController.dispose();
+      emailController.dispose();
+      phoneController.dispose();
+      ageController.dispose();
+      emergencyContactController.dispose();
+      medicalHistoryController.dispose();
+      passwordController.dispose();
+      confirmPasswordController.dispose();
+    });
     super.onClose();
   }
 
@@ -211,7 +214,8 @@ class PatientRegisterViewModel extends GetxController {
 
       if (success) {
         await Future.delayed(const Duration(milliseconds: 100));
-        Get.offAllNamed(AppRoutes.patientLogin);
+        // Use Get.offNamed instead of Get.offAllNamed to avoid disposing all controllers
+        Get.offNamed(AppRoutes.patientLogin);
       }
     } catch (e) {
       Get.snackbar(

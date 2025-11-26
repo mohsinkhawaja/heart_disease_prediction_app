@@ -4,9 +4,9 @@ import 'package:get/get.dart';
 import '../constants/app_colors.dart';
 import 'dart:async';
 import '../services/logger_service.dart';
-// Firebase services
-import 'package:firebase_analytics/firebase_analytics.dart';
-import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+// Firebase services (Commented out until configured)
+// import 'package:firebase_analytics/firebase_analytics.dart';
+// import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 
 class AppUtils {
   // Show success snackbar
@@ -201,19 +201,20 @@ class AppUtils {
       tag: 'AppUtils',
     );
     // Forward to Firebase Analytics (ignore failures silently)
-    try {
-      // Event name must be <=40 chars, alphanumeric/underscore per Firebase rules
-      final sanitizedName = eventName
-          .toLowerCase()
-          .replaceAll(RegExp(r'[^a-z0-9_]+'), '_')
-          .replaceAll(RegExp(r'_+'), '_')
-          .trim()
-          .substring(0, eventName.length < 40 ? eventName.length : 40);
-      FirebaseAnalytics.instance.logEvent(
-        name: sanitizedName,
-        parameters: parameters,
-      );
-    } catch (_) {}
+    // Commented out until Firebase is configured
+    // try {
+    //   // Event name must be <=40 chars, alphanumeric/underscore per Firebase rules
+    //   final sanitizedName = eventName
+    //       .toLowerCase()
+    //       .replaceAll(RegExp(r'[^a-z0-9_]+'), '_')
+    //       .replaceAll(RegExp(r'_+'), '_')
+    //       .trim()
+    //       .substring(0, eventName.length < 40 ? eventName.length : 40);
+    //   FirebaseAnalytics.instance.logEvent(
+    //     name: sanitizedName,
+    //     parameters: parameters,
+    //   );
+    // } catch (_) {}
   }
 
   /// Log errors for crash reporting (Firebase Crashlytics, Sentry, etc.)
@@ -236,13 +237,14 @@ class AppUtils {
       logger.e('Error [$tag]: $message', tag: 'AppUtils');
     }
 
-    try {
-      FirebaseCrashlytics.instance.recordError(
-        error ?? message,
-        stackTrace ?? StackTrace.current,
-        reason: '[$tag] $message',
-      );
-    } catch (_) {}
+    // Commented out until Firebase is configured
+    // try {
+    //   FirebaseCrashlytics.instance.recordError(
+    //     error ?? message,
+    //     stackTrace ?? StackTrace.current,
+    //     reason: '[$tag] $message',
+    //   );
+    // } catch (_) {}
   }
 
   /// Exit the application
