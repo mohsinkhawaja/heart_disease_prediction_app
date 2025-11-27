@@ -19,24 +19,21 @@ logger = logging.getLogger(__name__)
 class ECGPredictor:
     """ECG Image Predictor using trained ResNet18 model"""
     
-    # Class mapping based on MIT-BIH arrhythmia dataset
+    # Class mapping based on custom ECG dataset (4 classes)
+    # Trained on: MI Patients, History of MI, Abnormal Heartbeat, Normal
     CLASS_NAMES = {
-        0: "Fusion Beat",  # F - Fusion of ventricular and normal beat
-        1: "Myocardial Infarction",  # M - Heart attack
-        2: "Normal",  # N - Normal sinus rhythm
-        3: "Unclassifiable",  # Q - Unclassifiable beat
-        4: "Supraventricular Ectopic",  # S - Premature atrial contraction
-        5: "Ventricular Ectopic"  # V - Premature ventricular contraction
+        0: "Myocardial Infarction",  # Active MI patients
+        1: "History of MI",  # Patients with MI history
+        2: "Abnormal Heartbeat",  # Arrhythmia/abnormal patterns
+        3: "Normal"  # Normal ECG
     }
     
     # Medical descriptions for each condition
     MEDICAL_DESCRIPTIONS = {
-        "Normal": "Normal sinus rhythm with no abnormalities detected",
-        "Myocardial Infarction": "Heart attack - Critical condition requiring immediate medical attention",
-        "Ventricular Ectopic": "Premature ventricular contraction - Abnormal heartbeat originating from ventricles",
-        "Supraventricular Ectopic": "Premature atrial contraction - Early heartbeat from upper chambers",
-        "Fusion Beat": "Fusion of ventricular and normal beat - Mixed cardiac activity",
-        "Unclassifiable": "Unclassifiable beat pattern - Requires expert cardiologist review"
+        "Myocardial Infarction": "Active myocardial infarction (heart attack) - Critical condition requiring immediate medical attention",
+        "History of MI": "Patient has history of previous myocardial infarction - Requires ongoing cardiac monitoring",
+        "Abnormal Heartbeat": "Abnormal cardiac rhythm or arrhythmia detected - Medical evaluation recommended",
+        "Normal": "Normal sinus rhythm with no abnormalities detected"
     }
     
     def __init__(self, model_path: str, device: str = None):
@@ -188,15 +185,10 @@ class ECGPredictor:
         if condition == "Myocardial Infarction" and confidence > 0.7:
             return "critical", True
         
-        if condition == "Ventricular Ectopic" and confidence > 0.8:
-            return "severe", True
+        if condition == "History of MI" and confidence > 0.7:
+            return "severe", False
         
-        # Moderate conditions requiring medical review
-        if condition in ["Supraventricular Ectopic", "Fusion Beat"] and confidence > 0.7:
-            return "moderate", False
-        
-        # Unclassifiable requires expert review
-        if condition == "Unclassifiable":
+        if condition == "Abnormal Heartbeat" and confidence > 0.7:
             return "moderate", False
         
         # Normal condition
@@ -227,45 +219,32 @@ class ECGPredictor:
         # Condition-specific recommendations
         if condition == "Myocardial Infarction":
             recommendations.extend([
-                "🚨 CRITICAL: Possible heart attack detected",
+                "🚨 CRITICAL: Active myocardial infarction (heart attack) detected",
                 "Seek immediate emergency medical attention",
                 "Call emergency services (911) immediately",
                 "Do not drive yourself to the hospital",
-                "Chew aspirin if not allergic (as advised by emergency services)"
+                "Chew aspirin if not allergic (as advised by emergency services)",
+                "Time is critical - every minute counts"
             ])
         
-        elif condition == "Ventricular Ectopic":
+        elif condition == "History of MI":
             recommendations.extend([
-                "⚠️ Abnormal ventricular rhythm detected",
-                "Consult a cardiologist as soon as possible",
-                "Monitor for symptoms: palpitations, dizziness, chest pain",
-                "Avoid caffeine, alcohol, and strenuous exercise until evaluated",
-                "Keep a log of symptoms and when they occur"
+                "⚠️ ECG shows signs consistent with previous heart attack",
+                "Ensure you are following your cardiologist's treatment plan",
+                "Take prescribed medications as directed",
+                "Monitor for any new symptoms: chest pain, shortness of breath, fatigue",
+                "Schedule regular follow-up appointments with your cardiologist",
+                "Maintain heart-healthy lifestyle modifications"
             ])
         
-        elif condition == "Supraventricular Ectopic":
+        elif condition == "Abnormal Heartbeat":
             recommendations.extend([
-                "Premature atrial contractions detected",
-                "Schedule an appointment with your healthcare provider",
-                "Monitor for palpitations or irregular heartbeat",
-                "Reduce caffeine and stress",
-                "Generally not immediately dangerous but requires evaluation"
-            ])
-        
-        elif condition == "Fusion Beat":
-            recommendations.extend([
-                "Mixed cardiac activity detected",
-                "Consult with a cardiologist for detailed evaluation",
-                "May require further testing (Holter monitor, stress test)",
-                "Monitor for symptoms and keep a diary"
-            ])
-        
-        elif condition == "Unclassifiable":
-            recommendations.extend([
-                "ECG pattern requires expert cardiologist review",
-                "Schedule consultation with a cardiac specialist",
-                "Bring this report to your appointment",
-                "May need additional diagnostic tests"
+                "⚠️ Abnormal cardiac rhythm detected",
+                "Consult a cardiologist for detailed evaluation",
+                "Monitor for symptoms: palpitations, dizziness, chest discomfort",
+                "Avoid excessive caffeine, alcohol, and stimulants",
+                "May require further testing (Holter monitor, echocardiogram)",
+                "Keep a log of when symptoms occur"
             ])
         
         elif condition == "Normal":
@@ -273,7 +252,8 @@ class ECGPredictor:
                 "✅ Normal cardiac rhythm detected",
                 "Continue regular heart health monitoring",
                 "Maintain a healthy lifestyle",
-                "Schedule routine checkups as recommended by your doctor"
+                "Schedule routine checkups as recommended by your doctor",
+                "Continue any prescribed cardiac medications"
             ])
         
         # Confidence-based recommendations

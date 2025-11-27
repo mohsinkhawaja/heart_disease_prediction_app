@@ -80,7 +80,17 @@ class DoctorLoginViewModel extends GetxController {
           if (_authService.isDoctorApproved) {
             Get.offAllNamed(AppRoutes.doctorDashboard);
           } else {
-            Get.offAllNamed(AppRoutes.doctorPending);
+            Get.defaultDialog(
+              title: "Account Pending",
+              middleText:
+                  "Your account is currently pending approval by an admin. You will be able to login once approved.",
+              textConfirm: "OK",
+              confirmTextColor: Colors.white,
+              onConfirm: () async {
+                Get.back(); // Close dialog
+                await _authService.logout();
+              },
+            );
           }
         } else {
           Get.snackbar(

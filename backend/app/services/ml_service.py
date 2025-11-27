@@ -34,14 +34,12 @@ class MLService:
     """Service for ML-based ECG image analysis using ResNet18 model."""
 
     def __init__(self):
-        # Actual class names from trained ResNet18 model (6 classes)
+        # Actual class names from trained ResNet18 model (4 classes - custom ECG dataset)
         self.class_names = [
-            "Fusion Beat",  # F
-            "Myocardial Infarction",  # M
-            "Normal",  # N
-            "Unclassifiable",  # Q
-            "Supraventricular Ectopic",  # S
-            "Ventricular Ectopic"  # V
+            "Myocardial Infarction",  # Active MI
+            "History of MI",  # Previous MI
+            "Abnormal Heartbeat",  # Arrhythmia
+            "Normal"  # Normal ECG
         ]
         self.confidence_threshold = 0.7
         
@@ -240,7 +238,7 @@ class MLService:
         if confidence < self.confidence_threshold:
             recommendations.append("Low confidence prediction - consider retaking ECG or consulting a cardiologist")
         
-        # Condition-specific recommendations (updated for 6 classes)
+        # Condition-specific recommendations (updated for 4 classes)
         if prediction == "Normal":
             if confidence > 0.9:
                 recommendations.append("✅ ECG appears normal - maintain regular heart health monitoring")
@@ -249,45 +247,29 @@ class MLService:
         
         elif prediction == "Myocardial Infarction":
             recommendations.extend([
-                "🚨 CRITICAL: Possible heart attack detected - seek immediate emergency care",
+                "🚨 CRITICAL: Active myocardial infarction detected - seek immediate emergency care",
                 "Call emergency services (911) immediately",
                 "Do not drive yourself to the hospital",
                 "Chew aspirin if not allergic (as advised by emergency services)",
-                "This is a life-threatening emergency"
+                "Time is critical - every minute counts"
             ])
         
-        elif prediction == "Ventricular Ectopic":
+        elif prediction == "History of MI":
             recommendations.extend([
-                "⚠️ Premature ventricular contractions detected",
-                "Consult a cardiologist as soon as possible",
-                "Monitor for symptoms: palpitations, dizziness, chest pain",
-                "Avoid caffeine, alcohol, and strenuous exercise until evaluated",
-                "May require further cardiac monitoring (Holter monitor)"
+                "⚠️ ECG shows signs consistent with previous heart attack",
+                "Ensure you are following your cardiologist's treatment plan",
+                "Take prescribed medications as directed",
+                "Monitor for any new symptoms",
+                "Schedule regular follow-up appointments"
             ])
         
-        elif prediction == "Supraventricular Ectopic":
+        elif prediction == "Abnormal Heartbeat":
             recommendations.extend([
-                "Premature atrial contractions detected",
-                "Schedule an appointment with your healthcare provider",
-                "Monitor for palpitations or irregular heartbeat",
-                "Reduce caffeine and stress",
-                "Generally not immediately dangerous but requires evaluation"
-            ])
-        
-        elif prediction == "Fusion Beat":
-            recommendations.extend([
-                "Mixed cardiac activity (fusion beat) detected",
-                "Consult with a cardiologist for detailed evaluation",
-                "May require further testing (Holter monitor, stress test)",
-                "Monitor for symptoms and keep a diary"
-            ])
-        
-        elif prediction == "Unclassifiable":
-            recommendations.extend([
-                "ECG pattern requires expert cardiologist review",
-                "Schedule consultation with a cardiac specialist",
-                "Bring this report to your appointment",
-                "May need additional diagnostic tests"
+                "⚠️ Abnormal cardiac rhythm detected",
+                "Consult a cardiologist for detailed evaluation",
+                "Monitor for symptoms: palpitations, dizziness, chest discomfort",
+                "Avoid excessive caffeine, alcohol, and stimulants",
+                "May require further testing (Holter monitor, echocardiogram)"
             ])
         
         # Uncertainty-based recommendations

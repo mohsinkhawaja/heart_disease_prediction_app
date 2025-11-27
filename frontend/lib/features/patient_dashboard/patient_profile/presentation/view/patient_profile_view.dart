@@ -40,32 +40,18 @@ class PatientProfileView extends GetView<PatientProfileViewModel> {
             padding: const EdgeInsets.all(16),
             child: Column(
               children: [
-                // Profile Header
                 ProfileHeader(
                   user: controller.currentUser.value,
                   onAvatarTap: controller.changeProfilePicture,
                 ),
-
                 const SizedBox(height: 24),
-
-                // Personal Information Section
                 _buildPersonalInfoSection(),
-
                 const SizedBox(height: 24),
-
-                // Medical Information Section
                 _buildMedicalInfoSection(),
-
                 const SizedBox(height: 24),
-
-                // Account Settings Section
                 _buildAccountSettingsSection(),
-
                 const SizedBox(height: 24),
-
-                // Actions Section
                 _buildActionsSection(),
-
                 const SizedBox(height: 40),
               ],
             ),
@@ -101,15 +87,16 @@ class PatientProfileView extends GetView<PatientProfileViewModel> {
               ),
             ),
             const SizedBox(height: 12),
-            Obx(
-              () => ProfileField(
-                label: AppStrings.email,
-                value: controller.emailController.text,
-                controller: controller.emailController,
-                isEditing: false, // Email should not be editable
-                icon: Icons.email_outlined,
-              ),
+
+            // ✅ FIX 1: Removed Obx here because 'isEditing' is hardcoded false
+            ProfileField(
+              label: AppStrings.email,
+              value: controller.emailController.text,
+              controller: controller.emailController,
+              isEditing: false,
+              icon: Icons.email_outlined,
             ),
+
             const SizedBox(height: 12),
             Obx(
               () => ProfileField(
@@ -137,6 +124,7 @@ class PatientProfileView extends GetView<PatientProfileViewModel> {
                   ),
                 ),
                 const SizedBox(width: 16),
+                // ✅ FIX 2: Wrapped _buildGenderDropdown in Obx so it updates when isEditing changes
                 Expanded(child: Obx(() => _buildGenderDropdown())),
               ],
             ),
@@ -161,7 +149,7 @@ class PatientProfileView extends GetView<PatientProfileViewModel> {
         const SizedBox(height: 8),
         if (controller.isEditing.value)
           DropdownButtonFormField<String>(
-            initialValue:
+            value:
                 controller.selectedGender.value.isEmpty
                     ? null
                     : controller.selectedGender.value,
@@ -183,9 +171,7 @@ class PatientProfileView extends GetView<PatientProfileViewModel> {
                     )
                     .toList(),
             onChanged: (value) {
-              if (value != null) {
-                controller.selectedGender.value = value;
-              }
+              if (value != null) controller.selectedGender.value = value;
             },
           )
         else
@@ -232,6 +218,7 @@ class PatientProfileView extends GetView<PatientProfileViewModel> {
               ),
             ),
             const SizedBox(height: 16),
+            // ✅ FIX 3: Wrapped in Obx for edit mode toggle
             Obx(() => _buildBloodTypeDropdown()),
             const SizedBox(height: 12),
             Obx(
@@ -261,6 +248,7 @@ class PatientProfileView extends GetView<PatientProfileViewModel> {
     );
   }
 
+  // ... _buildBloodTypeDropdown (logic is fine, but needs to be called inside Obx above)
   Widget _buildBloodTypeDropdown() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -276,7 +264,7 @@ class PatientProfileView extends GetView<PatientProfileViewModel> {
         const SizedBox(height: 8),
         if (controller.isEditing.value)
           DropdownButtonFormField<String>(
-            initialValue:
+            value:
                 controller.selectedBloodType.value.isEmpty
                     ? null
                     : controller.selectedBloodType.value,
@@ -296,9 +284,7 @@ class PatientProfileView extends GetView<PatientProfileViewModel> {
                     )
                     .toList(),
             onChanged: (value) {
-              if (value != null) {
-                controller.selectedBloodType.value = value;
-              }
+              if (value != null) controller.selectedBloodType.value = value;
             },
           )
         else

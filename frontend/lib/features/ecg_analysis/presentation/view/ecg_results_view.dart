@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:frontend/core/shared_widgets/custom_appbar.dart';
 import 'package:frontend/core/shared_widgets/loading_overlay.dart';
 import 'package:frontend/features/ecg_analysis/presentation/viewmodels/ecg_analysis_viewmodel.dart';
+import 'package:frontend/core/services/auth_service.dart';
+import 'package:frontend/core/services/api_service.dart';
 import 'package:get/get.dart';
 import '../../../../core/constants/app_colors.dart';
 
@@ -10,7 +12,16 @@ class ECGResultsView extends GetView<ECGAnalysisViewModel> {
 
   @override
   Widget build(BuildContext context) {
-    final recordId = Get.arguments as int?;
+    final args = Get.arguments;
+    int? recordId;
+
+    if (args is int) {
+      recordId = args;
+    } else if (args is Map) {
+      recordId = args['recordId'];
+      // If we have the full result, we might want to use it directly
+      // but for now let's just ensure we get the ID to load the record
+    }
 
     // Check if the recordId is available and load the record
     if (recordId != null && controller.analysisResult.value?.id != recordId) {
@@ -75,7 +86,15 @@ class ECGResultsView extends GetView<ECGAnalysisViewModel> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          _buildPatientDetailsSection(),
+
+          const SizedBox(height: 24),
+
           _buildStatusHeader(result),
+
+          const SizedBox(height: 24),
+
+          _buildECGImageSection(result),
 
           const SizedBox(height: 24),
 
@@ -99,6 +118,136 @@ class ECGResultsView extends GetView<ECGAnalysisViewModel> {
 
           const SizedBox(height: 40),
         ],
+      ),
+    );
+  }
+
+  Widget _buildPatientDetailsSection() {
+    final authService = Get.find<AuthService>();
+    final user = authService.currentUser;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.person, color: AppColors.primary, size: 24),
+                const SizedBox(width: 8),
+                const Text(
+                  'Patient Details',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            _buildAnalysisItem(
+              'Name',
+              user?.fullName ?? 'Unknown',
+              Icons.person_outline,
+            ),
+            _buildAnalysisItem(
+              'Email',
+              user?.email ?? 'Unknown',
+              Icons.email_outlined,
+            ),
+            // Add more details if available in User model or overrides
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildECGImageSection(dynamic result) {
+    // Construct full image URL if it's a relative path
+    // Note: You might need to adjust the base URL logic depending on your API setup
+    String imagePath = result.filePath;
+    // Normalize path separators for Windows compatibility
+    imagePath = imagePath.replaceAll('\\', '/');
+
+    // Remove 'ecg_images/' prefix if present to map to /static/ endpoint
+    if (imagePath.contains('ecg_images/')) {
+      imagePath = imagePath.split('ecg_images/').last;
+    }
+
+    final imageUrl =
+        result.filePath.startsWith('http')
+            ? result.filePath
+            : '${ApiService.baseUrl}/static/$imagePath';
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.image, color: AppColors.info, size: 24),
+                const SizedBox(width: 8),
+                const Text(
+                  'ECG Image',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Image.network(
+                imageUrl,
+                width: double.infinity,
+                fit: BoxFit.contain,
+                errorBuilder: (context, error, stackTrace) {
+                  return Container(
+                    height: 200,
+                    color: Colors.grey[200],
+                    child: const Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.broken_image,
+                            size: 48,
+                            color: Colors.grey,
+                          ),
+                          SizedBox(height: 8),
+                          Text('Could not load ECG image'),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+                loadingBuilder: (context, child, loadingProgress) {
+                  if (loadingProgress == null) return child;
+                  return Container(
+                    height: 200,
+                    color: Colors.grey[100],
+                    child: Center(
+                      child: CircularProgressIndicator(
+                        value:
+                            loadingProgress.expectedTotalBytes != null
+                                ? loadingProgress.cumulativeBytesLoaded /
+                                    loadingProgress.expectedTotalBytes!
+                                : null,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

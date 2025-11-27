@@ -32,6 +32,7 @@ import '../features/patient_dashboard/patient_profile/presentation/view/patient_
 import '../features/patient_dashboard/patient_profile/presentation/bindings/patient_profile_binding.dart';
 
 import '../features/ecg_analysis/presentation/view/ecg_upload_view.dart';
+import '../features/ecg_analysis/presentation/view/ecg_results_view.dart';
 import '../features/ecg_analysis/presentation/bindings/ecg_analysis_binding.dart';
 
 // Multi-modal AI Analysis
@@ -43,6 +44,10 @@ import '../features/ecg_analysis/presentation/bindings/enhanced_results_binding.
 // Notifications
 import '../features/notifications/presentation/view/notification_view.dart';
 import '../features/notifications/presentation/bindings/notification_binding.dart';
+
+// Consultation History
+import '../features/patient_dashboard/consultation_history/presentation/view/consultation_history_view.dart';
+import '../features/patient_dashboard/consultation_history/presentation/bindings/consultation_history_binding.dart';
 
 import 'app_routes.dart';
 
@@ -119,8 +124,8 @@ class AppPages {
 
     GetPage(
       name: AppRoutes.ecgResults,
-      page: () => const EnhancedResultsView(),
-      binding: EnhancedResultsBinding(),
+      page: () => const ECGResultsView(),
+      binding: ECGAnalysisBinding(),
     ),
 
     // Multi-Modal AI Analysis
@@ -141,6 +146,13 @@ class AppPages {
       name: AppRoutes.notifications,
       page: () => const NotificationView(),
       binding: NotificationBinding(),
+    ),
+
+    // Consultation History
+    GetPage(
+      name: AppRoutes.consultationHistory,
+      page: () => const ConsultationHistoryView(),
+      binding: ConsultationHistoryBinding(),
     ),
 
     // Doctor Dashboard
