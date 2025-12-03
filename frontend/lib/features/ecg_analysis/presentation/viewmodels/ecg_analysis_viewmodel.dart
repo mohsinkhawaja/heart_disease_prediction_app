@@ -195,11 +195,31 @@ class ECGAnalysisViewModel extends GetxController {
         },
       );
     } catch (e) {
-      Get.snackbar(
-        AppStrings.error,
-        'Analysis failed: ${e.toString()}',
-        snackPosition: SnackPosition.BOTTOM,
-      );
+      // Clear selected file if validation fails
+      String errorMessage = e.toString();
+
+      // Check if it's an ECG validation error
+      if (errorMessage.contains('doesn\'t appear to be an ECG') ||
+          errorMessage.contains('Invalid file type') ||
+          errorMessage.contains('grayscale') ||
+          errorMessage.contains('waveform') ||
+          errorMessage.contains('grid lines')) {
+        selectedFile.value = null; // Clear the invalid file
+        Get.snackbar(
+          'Invalid ECG Image',
+          errorMessage.replaceAll('Exception: ', ''),
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: AppColors.error,
+          colorText: Colors.white,
+          duration: const Duration(seconds: 5),
+        );
+      } else {
+        Get.snackbar(
+          AppStrings.error,
+          'Analysis failed: ${e.toString()}',
+          snackPosition: SnackPosition.BOTTOM,
+        );
+      }
     } finally {
       isLoading.value = false;
       loadingMessage.value = 'Please wait...';

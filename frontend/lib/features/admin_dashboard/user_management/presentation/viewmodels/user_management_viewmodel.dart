@@ -24,23 +24,46 @@ class UserManagementViewModel extends GetxController {
   Future<void> fetchUsers() async {
     try {
       isLoading.value = true;
+      print('UserManagement: Fetching users...');
+      print(
+        'UserManagement: Filters - userType: ${selectedUserType.value}, search: ${searchQuery.value}',
+      );
+
       final response = await _apiService.getAllUsers(
         userType:
             selectedUserType.value.isEmpty ? null : selectedUserType.value,
         search: searchQuery.value.isEmpty ? null : searchQuery.value,
       );
 
-      final users =
-          (response as List)
-              .map(
-                (userJson) => User.fromJson(userJson as Map<String, dynamic>),
-              )
-              .toList();
+      if (response == null) {
+        print('UserManagement: Response is null');
+        userList.value = [];
+        return;
+      }
+
+      final users = <User>[];
+      for (final userJson in (response as List)) {
+        try {
+          print('UserManagement: Processing user: $userJson');
+          final user = User.fromJson(userJson as Map<String, dynamic>);
+          users.add(user);
+        } catch (e) {
+          print('UserManagement: Failed to parse user: $e');
+          print('UserManagement: Problematic JSON: $userJson');
+        }
+      }
+
+      print('UserManagement: Found ${users.length} users');
       userList.value = users;
     } on ApiException catch (e) {
+      print('UserManagement: ApiException - ${e.message}');
       Get.snackbar(AppStrings.error, e.message);
-    } catch (e) {
-      Get.snackbar(AppStrings.error, 'Failed to fetch users');
+      userList.value = [];
+    } catch (e, stackTrace) {
+      print('UserManagement: Error - $e');
+      print('UserManagement: StackTrace - $stackTrace');
+      Get.snackbar(AppStrings.error, 'Failed to fetch users: $e');
+      userList.value = [];
     } finally {
       isLoading.value = false;
     }

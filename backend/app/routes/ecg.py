@@ -21,6 +21,7 @@ from app.schemas.ecg_record import (
 from app.services.ecg_service import ECGService
 from app.services.ml_service import MLService
 from app.services.pdf_service import PDFService
+from app.services.ecg_validator import get_ecg_validator
 from app.core.logging_utils import with_timing
 import logging
 logger = logging.getLogger("app")
@@ -81,6 +82,28 @@ async def upload_ecg(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"File size exceeds maximum limit of {settings.MAX_FILE_SIZE / (1024*1024):.1f}MB"
         )
+    
+    # Validate that the image is actually an ECG (not a random image like football, etc.)
+    if file_extension in ['.jpg', '.jpeg', '.png']:  # Only validate image files, skip PDF
+        try:
+            validator = get_ecg_validator()
+            validation_result = validator.validate_image(content)
+            
+            if not validation_result['is_valid']:
+                logger.warning(f"ECG validation failed for file {file.filename}: {validation_result['reason']}")
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=validation_result['reason']
+                )
+            
+            logger.info(f"ECG validation passed with confidence {validation_result['confidence']:.2f}")
+            
+        except HTTPException:
+            raise  # Re-raise HTTP exceptions
+        except Exception as e:
+            logger.error(f"Error during ECG validation: {str(e)}", exc_info=True)
+            # Don't block upload if validation fails due to technical error
+            logger.warning("Proceeding with upload despite validation error")
     
     # Reset file pointer
     await file.seek(0)

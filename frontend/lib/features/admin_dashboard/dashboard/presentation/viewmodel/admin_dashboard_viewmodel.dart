@@ -467,7 +467,11 @@ class AdminDashboardViewModel extends GetxController {
   void navigateToPatientManagement() => Get.toNamed(AppRoutes.userManagement);
   void navigateToDoctorManagement() => Get.toNamed(AppRoutes.doctorApproval);
   void navigateToPendingApprovals() => Get.toNamed(AppRoutes.doctorApproval);
-  void navigateToReportsManagement() => Get.toNamed(AppRoutes.systemReports);
+  void navigateToReportsManagement() {
+    // Total Reports = ECG Reports, not System Reports
+    Get.toNamed('/admin-ecg-reports');
+  }
+
   void navigateToDoctorApprovals() => Get.toNamed(AppRoutes.doctorApproval);
   void navigateToUserManagement() => Get.toNamed(AppRoutes.userManagement);
   void navigateToComplaints() => Get.toNamed(AppRoutes.complaintManagement);

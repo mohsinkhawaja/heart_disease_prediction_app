@@ -17,7 +17,7 @@ class ApiService extends GetxService {
   // For Web: use localhost
   static String baseUrl =
       kIsWeb
-          ? 'http://localhost:8000'
+          ? 'http://127.0.0.1:8000'
           : (kDebugMode
               ? (Platform.isAndroid
                   ? 'http://10.0.2.2:8000' // Android Emulator
@@ -70,7 +70,7 @@ class ApiService extends GetxService {
     _currentToken = token;
   }
 
-  Map<String, dynamic> _handleResponse(http.Response response) {
+  dynamic _handleResponse(http.Response response) {
     if (response.statusCode >= 200 && response.statusCode < 300) {
       return response.body.isNotEmpty ? json.decode(response.body) : {};
     } else {
@@ -94,7 +94,7 @@ class ApiService extends GetxService {
     }
   }
 
-  Future<Map<String, dynamic>> get(
+  Future<dynamic> get(
     String endpoint, {
     Map<String, String>? queryParams,
   }) async {
@@ -106,6 +106,7 @@ class ApiService extends GetxService {
             .join('&');
         url += '?$query';
       }
+      print('ApiService: GET Request to $url'); // Added debug log
       final headers = await _getHeaders();
       final response = await http
           .get(Uri.parse(url), headers: headers)
@@ -114,12 +115,13 @@ class ApiService extends GetxService {
     } on SocketException {
       throw ApiException(AppStrings.noInternetConnection, 0);
     } catch (e) {
+      print('ApiService: GET Error - $e'); // Added debug log
       if (e is ApiException) rethrow;
       throw ApiException(AppStrings.networkError, 0);
     }
   }
 
-  Future<Map<String, dynamic>> post(String endpoint, {dynamic data}) async {
+  Future<dynamic> post(String endpoint, {dynamic data}) async {
     try {
       final headers = await _getHeaders();
       final response = await http
@@ -138,10 +140,7 @@ class ApiService extends GetxService {
     }
   }
 
-  Future<Map<String, dynamic>> put(
-    String endpoint, {
-    Map<String, dynamic>? data,
-  }) async {
+  Future<dynamic> put(String endpoint, {Map<String, dynamic>? data}) async {
     try {
       final headers = await _getHeaders();
       final response = await http
@@ -160,7 +159,7 @@ class ApiService extends GetxService {
     }
   }
 
-  Future<Map<String, dynamic>> delete(String endpoint) async {
+  Future<dynamic> delete(String endpoint) async {
     try {
       final headers = await _getHeaders();
       final response = await http

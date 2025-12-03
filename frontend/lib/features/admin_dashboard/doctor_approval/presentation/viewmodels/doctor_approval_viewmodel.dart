@@ -22,16 +22,31 @@ class DoctorApprovalViewModel extends GetxController {
   Future<void> fetchPendingDoctors() async {
     try {
       isLoading.value = true;
+      print('DoctorApproval: Fetching pending doctors...');
+
       final response = await _apiService.getPendingDoctors();
+      print('DoctorApproval: Response type: ${response.runtimeType}');
+      print('DoctorApproval: Response: $response');
 
-      final doctors =
-          (response as List)
-              .map(
-                (doctorJson) =>
-                    User.fromJson(doctorJson as Map<String, dynamic>),
-              )
-              .toList();
+      if (response == null) {
+        print('DoctorApproval: Response is null');
+        pendingDoctors.value = [];
+        return;
+      }
 
+      final doctors = <User>[];
+      for (final doctorJson in (response as List)) {
+        try {
+          print('DoctorApproval: Processing doctor: $doctorJson');
+          final doctor = User.fromJson(doctorJson as Map<String, dynamic>);
+          doctors.add(doctor);
+        } catch (e) {
+          print('DoctorApproval: Failed to parse doctor: $e');
+          print('DoctorApproval: Problematic JSON: $doctorJson');
+        }
+      }
+
+      print('DoctorApproval: Found ${doctors.length} pending doctors');
       pendingDoctors.value = doctors;
 
       // Fetch documents for each doctor
@@ -39,9 +54,14 @@ class DoctorApprovalViewModel extends GetxController {
         await fetchDoctorDocuments(doctor.id);
       }
     } on ApiException catch (e) {
+      print('DoctorApproval: ApiException - ${e.message}');
       Get.snackbar(AppStrings.error, e.message);
-    } catch (e) {
-      Get.snackbar(AppStrings.error, 'Failed to fetch pending doctors');
+      pendingDoctors.value = [];
+    } catch (e, stackTrace) {
+      print('DoctorApproval: Error - $e');
+      print('DoctorApproval: StackTrace - $stackTrace');
+      Get.snackbar(AppStrings.error, 'Failed to fetch pending doctors: $e');
+      pendingDoctors.value = [];
     } finally {
       isLoading.value = false;
     }

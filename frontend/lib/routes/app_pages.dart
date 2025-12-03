@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:frontend/features/doctor_dashboard/document_upload/view/doctor_document_view.dart';
 import 'package:frontend/features/admin_dashboard/doctor_approval/presentation/bindings/doctor_approval_binding.dart';
 import 'package:frontend/core/middleware/route_guard.dart';
@@ -48,6 +49,12 @@ import '../features/notifications/presentation/bindings/notification_binding.dar
 // Consultation History
 import '../features/patient_dashboard/consultation_history/presentation/view/consultation_history_view.dart';
 import '../features/patient_dashboard/consultation_history/presentation/bindings/consultation_history_binding.dart';
+
+import '../features/admin_dashboard/complaint_management/presentation/view/complaint_management_view.dart';
+import '../features/admin_dashboard/complaint_management/presentation/bindings/complaint_management_binding.dart';
+
+import '../features/admin_dashboard/feedback_management/presentation/view/feedback_management_view.dart';
+import '../features/admin_dashboard/feedback_management/presentation/bindings/feedback_management_binding.dart';
 
 import 'app_routes.dart';
 
@@ -192,6 +199,42 @@ class AppPages {
       name: AppRoutes.doctorApproval,
       page: () => const DoctorApprovalView(),
       binding: DoctorApprovalBinding(),
+    ),
+    GetPage(
+      name: AppRoutes.complaintManagement,
+      page: () => const ComplaintManagementView(),
+      binding: ComplaintManagementBinding(),
+    ),
+    GetPage(
+      name: AppRoutes.feedbackManagement,
+      page: () => const FeedbackManagementView(),
+      binding: FeedbackManagementBinding(),
+    ),
+    // System Reports and Settings - Placeholder views for now
+    GetPage(
+      name: AppRoutes.systemReports,
+      page:
+          () => const Scaffold(
+            body: Center(child: Text('System Reports - Coming Soon')),
+          ),
+    ),
+    GetPage(
+      name: AppRoutes.settings,
+      page:
+          () => const Scaffold(
+            body: Center(child: Text('Settings - Coming Soon')),
+          ),
+    ),
+    // ECG Reports Management (different from System Reports)
+    GetPage(
+      name: '/admin-ecg-reports',
+      page:
+          () => Scaffold(
+            appBar: AppBar(title: const Text('ECG Reports Management')),
+            body: const Center(
+              child: Text('ECG Reports Management - Coming Soon'),
+            ),
+          ),
     ),
   ];
 }
