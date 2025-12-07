@@ -93,19 +93,54 @@ class AuthService extends GetxService {
   Future<bool> login(String email, String password) async {
     try {
       _isLoading.value = true;
+      _logger.d(
+        'AuthService.login: Starting login for $email',
+        tag: 'AuthService',
+      );
+
       final response = await _apiService.login(email, password);
+      _logger.d(
+        'AuthService.login: Response received: ${response.keys}',
+        tag: 'AuthService',
+      );
 
       if (response['access_token'] != null) {
+        _logger.d(
+          'AuthService.login: Access token found, storing tokens',
+          tag: 'AuthService',
+        );
+
         await _sessionService.storeTokens(
           accessToken: response['access_token'],
           refreshToken: response['refresh_token'],
         );
+
+        _logger.d(
+          'AuthService.login: Parsing user data: ${response['user']}',
+          tag: 'AuthService',
+        );
         final user = User.fromJson(response['user']);
+
+        _logger.d(
+          'AuthService.login: User parsed - type: ${user.userType}, approved: ${user.isApproved}',
+          tag: 'AuthService',
+        );
+
         _currentUser.value = user;
         await _sessionService.storeUser(user);
         _isLoggedIn.value = true;
+
+        _logger.d(
+          'AuthService.login: Login successful, returning true',
+          tag: 'AuthService',
+        );
         return true;
       }
+
+      _logger.w(
+        'AuthService.login: No access token in response',
+        tag: 'AuthService',
+      );
       return false;
     } on ApiException catch (e, st) {
       _logger.e(
@@ -135,6 +170,10 @@ class AuthService extends GetxService {
       return false;
     } finally {
       _isLoading.value = false;
+      _logger.d(
+        'AuthService.login: isLoading set to false',
+        tag: 'AuthService',
+      );
     }
   }
 

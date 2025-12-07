@@ -53,8 +53,14 @@ class DoctorDashboardViewModel extends GetxController {
   }
 
   void _updateStats(Map<String, dynamic> statsResponse) {
-    pendingReviews.value = statsResponse['ecg_reviews']['pending_reviews'] ?? 0;
-    totalPatients.value = statsResponse['patients']['total'] ?? 0;
+    // Backend returns: reviews.pending, patients.assigned
+    pendingReviews.value = statsResponse['reviews']?['pending'] ?? 0;
+    totalPatients.value = statsResponse['patients']?['assigned'] ?? 0;
+
+    _logger.d(
+      'Stats updated: pending=${pendingReviews.value}, patients=${totalPatients.value}',
+      tag: 'DoctorDashboardVM',
+    );
   }
 
   Future<void> _loadUrgentCases() async {

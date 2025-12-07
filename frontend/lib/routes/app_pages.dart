@@ -1,5 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:frontend/features/doctor_dashboard/document_upload/view/doctor_document_view.dart';
+import 'package:frontend/features/doctor_dashboard/dashboard/presentation/view/doctor_dashboard_view.dart';
+import 'package:frontend/features/doctor_dashboard/dashboard/presentation/bindings/doctor_dashboard_binding.dart';
+import 'package:frontend/features/doctor_dashboard/patient_list/presentation/view/doctor_patient_list_view.dart';
+import 'package:frontend/features/doctor_dashboard/patient_list/presentation/bindings/doctor_patient_list_binding.dart';
+import 'package:frontend/features/doctor_dashboard/ecg_review/presentation/view/ecg_review_view.dart';
+import 'package:frontend/features/doctor_dashboard/ecg_review/presentation/bindings/ecg_review_binding.dart';
+import 'package:frontend/features/doctor_dashboard/create_prescription/presentation/view/create_prescription_view.dart';
+import 'package:frontend/features/doctor_dashboard/create_prescription/presentation/bindings/create_prescription_binding.dart';
+import 'package:frontend/features/doctor_dashboard/doctor_profile/presentation/view/doctor_profile_view.dart';
+import 'package:frontend/features/doctor_dashboard/doctor_profile/presentation/bindings/doctor_profile_binding.dart';
+import 'package:frontend/features/doctor_dashboard/pending_reviews/presentation/view/pending_reviews_view.dart';
+import 'package:frontend/features/doctor_dashboard/pending_reviews/presentation/bindings/pending_reviews_binding.dart';
 import 'package:frontend/features/admin_dashboard/doctor_approval/presentation/bindings/doctor_approval_binding.dart';
 import 'package:frontend/core/middleware/route_guard.dart';
 import 'package:frontend/features/admin_dashboard/doctor_approval/presentation/view/doctor_approval_view.dart';
@@ -164,19 +176,39 @@ class AppPages {
 
     // Doctor Dashboard
     GetPage(
+      name: AppRoutes.doctorDashboard,
+      page: () => const DoctorDashboardView(),
+      binding: DoctorDashboardBinding(),
+    ),
+    GetPage(
       name: AppRoutes.doctorDocuments,
       page: () => const DoctorDocumentView(),
     ),
-    // GetPage(
-    //   name: AppRoutes.patientList,
-    //   page: () => const PatientListView(),
-    //   binding: DoctorDashboardBinding(),
-    // ),
-    // GetPage(
-    //   name: AppRoutes.ecgReview,
-    //   page: () => const ECGReviewView(),
-    //   binding: ECGReviewBinding(),
-    // ),
+    GetPage(
+      name: AppRoutes.patientList,
+      page: () => const DoctorPatientListView(),
+      binding: DoctorPatientListBinding(),
+    ),
+    GetPage(
+      name: AppRoutes.ecgReview,
+      page: () => const EcgReviewView(),
+      binding: ECGReviewBinding(),
+    ),
+    GetPage(
+      name: AppRoutes.doctorPrescriptions,
+      page: () => const CreatePrescriptionView(),
+      binding: CreatePrescriptionBinding(),
+    ),
+    GetPage(
+      name: AppRoutes.doctorProfile,
+      page: () => const DoctorProfileView(),
+      binding: DoctorProfileBinding(),
+    ),
+    GetPage(
+      name: AppRoutes.pendingReviews,
+      page: () => const PendingReviewsView(),
+      binding: PendingReviewsBinding(),
+    ),
 
     // Admin Dashboard
     GetPage(

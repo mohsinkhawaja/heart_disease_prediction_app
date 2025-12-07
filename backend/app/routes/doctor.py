@@ -97,7 +97,11 @@ async def get_assigned_patients(
     """Get patients assigned to the doctor"""
     
     # Get unique patients who have ECG records reviewed by this doctor
-    patients_query = db.query(User).join(ECGRecord).filter(
+    # Explicitly specify the join condition to avoid ambiguity
+    patients_query = db.query(User).join(
+        ECGRecord, 
+        User.id == ECGRecord.patient_id
+    ).filter(
         ECGRecord.reviewed_by_id == current_doctor.id,
         User.user_type == "patient"
     ).distinct()

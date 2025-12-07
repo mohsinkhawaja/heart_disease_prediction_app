@@ -71,12 +71,16 @@ class ApiService extends GetxService {
   }
 
   dynamic _handleResponse(http.Response response) {
+    debugPrint('ApiService._handleResponse: Status ${response.statusCode}');
+
     if (response.statusCode >= 200 && response.statusCode < 300) {
       return response.body.isNotEmpty ? json.decode(response.body) : {};
     } else {
       String errorMessage = AppStrings.somethingWentWrong;
       try {
         final errorData = json.decode(response.body);
+        debugPrint('ApiService._handleResponse: Error data: $errorData');
+
         if (errorData['detail'] != null) {
           errorMessage = errorData['detail'].toString();
         } else if (errorData['message'] != null) {
@@ -84,7 +88,11 @@ class ApiService extends GetxService {
         }
       } catch (e) {
         errorMessage = 'HTTP ${response.statusCode}: ${response.reasonPhrase}';
+        debugPrint('ApiService._handleResponse: Failed to parse error: $e');
       }
+
+      debugPrint('ApiService._handleResponse: Error message: $errorMessage');
+
       if (response.statusCode == 401) {
         _currentToken = null;
         _sessionService.clearSession();
@@ -123,6 +131,11 @@ class ApiService extends GetxService {
 
   Future<dynamic> post(String endpoint, {dynamic data}) async {
     try {
+      debugPrint('ApiService.post: POST to $baseUrl$endpoint');
+      if (data != null) {
+        debugPrint('ApiService.post: Request data keys: ${(data as Map).keys}');
+      }
+
       final headers = await _getHeaders();
       final response = await http
           .post(
@@ -131,10 +144,15 @@ class ApiService extends GetxService {
             body: data != null ? json.encode(data) : null,
           )
           .timeout(const Duration(seconds: 30));
+
+      debugPrint('ApiService.post: Response status: ${response.statusCode}');
+
       return _handleResponse(response);
     } on SocketException {
+      debugPrint('ApiService.post: SocketException - No internet connection');
       throw ApiException(AppStrings.noInternetConnection, 0);
     } catch (e) {
+      debugPrint('ApiService.post: Exception - $e');
       if (e is ApiException) rethrow;
       throw ApiException(AppStrings.networkError, 0);
     }
@@ -220,12 +238,20 @@ class ApiService extends GetxService {
     try {
       final endpoint =
           userType != null ? '/api/auth/login/$userType' : '/api/auth/login';
+
+      debugPrint('ApiService.login: Attempting login for $email to $endpoint');
+
       final response = await post(
         endpoint,
         data: {'email': email, 'password': password},
       );
+
+      debugPrint('ApiService.login: Login successful for $email');
+      debugPrint('ApiService.login: Response keys: ${response.keys}');
+
       return response;
     } catch (e) {
+      debugPrint('ApiService.login: Login failed for $email - Error: $e');
       rethrow;
     }
   }

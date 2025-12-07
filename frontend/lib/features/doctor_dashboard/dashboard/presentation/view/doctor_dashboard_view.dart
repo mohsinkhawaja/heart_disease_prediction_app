@@ -122,7 +122,8 @@ class DoctorDashboardView extends GetView<DoctorDashboardViewModel> {
               value: controller.totalPatients.value.toString(),
               icon: Icons.people_outline,
               color: AppColors.patient,
-              onTap: () {},
+              onTap:
+                  () => controller.onTabChanged(1), // Navigate to patients list
             ),
           ),
           const SizedBox(width: 16),
@@ -132,7 +133,9 @@ class DoctorDashboardView extends GetView<DoctorDashboardViewModel> {
               value: controller.pendingReviews.value.toString(),
               icon: Icons.pending_actions,
               color: AppColors.warning,
-              onTap: () {},
+              onTap:
+                  () =>
+                      controller.onTabChanged(2), // Navigate to pending reviews
             ),
           ),
         ],

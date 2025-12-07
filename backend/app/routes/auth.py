@@ -181,26 +181,46 @@ async def login_user(
 
 async def _login_user_internal(user_credentials: UserLogin, db: Session, required_role: Optional[str] = None):
     """Internal login logic"""
+    import logging
+    logger = logging.getLogger(__name__)
+    
+    logger.info(f"Login attempt for email: {user_credentials.email}, required_role: {required_role}")
+    
     user = db.query(User).filter(User.email == user_credentials.email).first()
-    if not user or not verify_password(user_credentials.password, user.password_hash):
+    if not user:
+        logger.error(f"Login failed: User not found for email {user_credentials.email}")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password"
         )
     
+    logger.info(f"User found: {user.email}, user_type: {user.user_type}, is_approved: {user.is_approved}, is_active: {user.is_active}")
+    
+    if not verify_password(user_credentials.password, user.password_hash):
+        logger.error(f"Login failed: Invalid password for email {user_credentials.email}")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid email or password"
+        )
+    
+    logger.info(f"Password verified successfully for {user.email}")
+    
     if required_role and user.user_type != required_role:
+        logger.error(f"Login failed: User {user.email} is {user.user_type}, not {required_role}")
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail=f"Access denied. User is not a {required_role}"
         )
     
     if not user.is_active:
+        logger.error(f"Login failed: Account deactivated for {user.email}")
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Account is deactivated"
         )
     
     if user.user_type == "doctor" and not user.is_approved:
+        logger.warning(f"Login blocked: Doctor account pending approval for {user.email}")
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Doctor account is pending approval"
@@ -216,6 +236,8 @@ async def _login_user_internal(user_credentials: UserLogin, db: Session, require
     from sqlalchemy.sql import func
     user.last_login = func.now()
     db.commit()
+    
+    logger.info(f"Login successful for {user.email} (user_type: {user.user_type})")
     
     return TokenResponse(
         access_token=access_token,
