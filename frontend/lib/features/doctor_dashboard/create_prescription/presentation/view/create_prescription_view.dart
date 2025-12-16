@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:frontend/core/constants/app_colors.dart';
 import 'package:frontend/features/doctor_dashboard/create_prescription/presentation/viewmodels/create_prescription_viewmodel.dart';
 import 'package:get/get.dart';
 import 'package:frontend/core/constants/app_strings.dart';
@@ -13,7 +14,10 @@ class CreatePrescriptionView extends GetView<CreatePrescriptionViewModel> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: CustomAppBar.doctor(title: AppStrings.createPrescription),
+      appBar: CustomAppBar.doctor(
+        title: AppStrings.createPrescription,
+        backgroundColor: AppColors.background,
+      ),
       body: Obx(
         () => LoadingOverlay(
           isLoading: controller.isLoading.value,

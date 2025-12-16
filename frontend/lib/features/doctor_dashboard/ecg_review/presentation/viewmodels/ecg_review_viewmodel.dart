@@ -73,7 +73,13 @@ class ECGReviewViewModel extends GetxController {
 
   void navigateToPrescription() {
     if (ecgRecord.value != null) {
-      Get.toNamed(AppRoutes.createPrescription, arguments: ecgRecord.value!.id);
+      Get.toNamed(
+        AppRoutes.createPrescription,
+        arguments: {
+          'ecgRecordId': ecgRecord.value!.id,
+          'patientId': ecgRecord.value!.patientId, // Added patientId
+        },
+      );
     }
   }
 }

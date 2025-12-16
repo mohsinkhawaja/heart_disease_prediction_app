@@ -39,6 +39,7 @@ class DoctorDashboardView extends GetView<DoctorDashboardViewModel> {
                 ],
           ),
         ],
+        backgroundColor: AppColors.background,
       ),
       body: Obx(
         () => LoadingOverlay(

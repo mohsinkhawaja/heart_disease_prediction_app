@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:frontend/core/constants/app_colors.dart';
 import 'package:frontend/core/constants/app_fonts.dart';
 
-
 class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;
   final List<Widget>? actions;
@@ -38,10 +37,12 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
     return AppBar(
       title: Text(
         title,
-        style: titleStyle ?? AppFonts.titleLarge.copyWith(
-          color: foregroundColor ?? Colors.white,
-          fontWeight: FontWeight.w600,
-        ),
+        style:
+            titleStyle ??
+            AppFonts.titleLarge.copyWith(
+              color: foregroundColor ?? Colors.white,
+              fontWeight: FontWeight.w600,
+            ),
       ),
       actions: actions,
       leading: leading,
@@ -52,16 +53,14 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
       centerTitle: centerTitle,
       bottom: bottom,
       titleSpacing: titleSpacing,
-      iconTheme: iconTheme ?? IconThemeData(
-        color: foregroundColor ?? Colors.white,
-      ),
+      iconTheme:
+          iconTheme ?? IconThemeData(color: foregroundColor ?? Colors.white),
     );
   }
 
   @override
-  Size get preferredSize => Size.fromHeight(
-    kToolbarHeight + (bottom?.preferredSize.height ?? 0.0),
-  );
+  Size get preferredSize =>
+      Size.fromHeight(kToolbarHeight + (bottom?.preferredSize.height ?? 0.0));
 
   // Factory constructors for common app bar configurations
   factory CustomAppBar.primary({
@@ -122,7 +121,8 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
     required String title,
     List<Widget>? actions,
     Widget? leading,
-    bool automaticallyImplyLeading = true, required Color backgroundColor,
+    bool automaticallyImplyLeading = true,
+    required Color backgroundColor,
   }) {
     return CustomAppBar(
       title: title,
@@ -139,13 +139,14 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
     List<Widget>? actions,
     Widget? leading,
     bool automaticallyImplyLeading = true,
+    Color? backgroundColor,
   }) {
     return CustomAppBar(
       title: title,
       actions: actions,
       leading: leading,
       automaticallyImplyLeading: automaticallyImplyLeading,
-      backgroundColor: AppColors.doctor,
+      backgroundColor: backgroundColor ?? AppColors.doctor,
       foregroundColor: Colors.white,
     );
   }
@@ -221,9 +222,7 @@ class CustomSliverAppBar extends StatelessWidget {
       floating: floating,
       pinned: pinned,
       snap: snap,
-      iconTheme: IconThemeData(
-        color: foregroundColor ?? Colors.white,
-      ),
+      iconTheme: IconThemeData(color: foregroundColor ?? Colors.white),
     );
   }
 }
@@ -283,48 +282,50 @@ class _SearchAppBarState extends State<SearchAppBar> {
   @override
   Widget build(BuildContext context) {
     return AppBar(
-      title: _isSearching
-          ? TextField(
-              controller: _searchController,
-              style: TextStyle(color: widget.foregroundColor ?? Colors.white),
-              decoration: InputDecoration(
-                hintText: widget.hintText,
-                hintStyle: TextStyle(
-                  color: (widget.foregroundColor ?? Colors.white).withValues(alpha: 0.7),
+      title:
+          _isSearching
+              ? TextField(
+                controller: _searchController,
+                style: TextStyle(color: widget.foregroundColor ?? Colors.white),
+                decoration: InputDecoration(
+                  hintText: widget.hintText,
+                  hintStyle: TextStyle(
+                    color: (widget.foregroundColor ?? Colors.white).withValues(
+                      alpha: 0.7,
+                    ),
+                  ),
+                  border: InputBorder.none,
                 ),
-                border: InputBorder.none,
+                onChanged: widget.onSearch,
+                autofocus: true,
+              )
+              : Text(
+                widget.title,
+                style: AppFonts.titleLarge.copyWith(
+                  color: widget.foregroundColor ?? Colors.white,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-              onChanged: widget.onSearch,
-              autofocus: true,
-            )
-          : Text(
-              widget.title,
-              style: AppFonts.titleLarge.copyWith(
-                color: widget.foregroundColor ?? Colors.white,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
       backgroundColor: widget.backgroundColor ?? AppColors.primary,
       foregroundColor: widget.foregroundColor ?? Colors.white,
       elevation: 0,
       centerTitle: true,
-      actions: _isSearching
-          ? [
-              IconButton(
-                icon: const Icon(Icons.clear),
-                onPressed: _stopSearch,
-              ),
-            ]
-          : [
-              IconButton(
-                icon: const Icon(Icons.search),
-                onPressed: _startSearch,
-              ),
-              ...?widget.actions,
-            ],
-      iconTheme: IconThemeData(
-        color: widget.foregroundColor ?? Colors.white,
-      ),
+      actions:
+          _isSearching
+              ? [
+                IconButton(
+                  icon: const Icon(Icons.clear),
+                  onPressed: _stopSearch,
+                ),
+              ]
+              : [
+                IconButton(
+                  icon: const Icon(Icons.search),
+                  onPressed: _startSearch,
+                ),
+                ...?widget.actions,
+              ],
+      iconTheme: IconThemeData(color: widget.foregroundColor ?? Colors.white),
     );
   }
 }
@@ -368,16 +369,17 @@ class TabAppBar extends StatelessWidget implements PreferredSizeWidget {
         tabs: tabs,
         indicatorColor: foregroundColor ?? Colors.white,
         labelColor: foregroundColor ?? Colors.white,
-        unselectedLabelColor: (foregroundColor ?? Colors.white).withValues(alpha: 0.7),
+        unselectedLabelColor: (foregroundColor ?? Colors.white).withValues(
+          alpha: 0.7,
+        ),
         labelStyle: AppFonts.labelMedium,
         unselectedLabelStyle: AppFonts.labelMedium,
       ),
-      iconTheme: IconThemeData(
-        color: foregroundColor ?? Colors.white,
-      ),
+      iconTheme: IconThemeData(color: foregroundColor ?? Colors.white),
     );
   }
 
   @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight + kTextTabBarHeight);
+  Size get preferredSize =>
+      const Size.fromHeight(kToolbarHeight + kTextTabBarHeight);
 }

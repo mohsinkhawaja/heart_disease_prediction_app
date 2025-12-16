@@ -70,6 +70,7 @@ dependencies:
   # firebase_auth: ^4.16.0
   # cloud_firestore: ^4.17.5
   logger: ^2.4.0
+  universal_html: ^2.3.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

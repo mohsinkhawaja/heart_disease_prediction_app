@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:frontend/core/services/api_service.dart';
 import 'package:frontend/core/services/auth_service.dart';
+import 'package:frontend/routes/app_routes.dart';
 import 'package:frontend/core/models/user.dart';
 import 'package:frontend/core/constants/app_strings.dart';
 import 'package:frontend/core/constants/app_colors.dart';
@@ -196,5 +197,13 @@ class DoctorProfileViewModel extends GetxController {
     } catch (e) {
       Get.snackbar(AppStrings.error, 'Failed to pick image');
     }
+  }
+
+  void navigateToFeedback() {
+    Get.toNamed(AppRoutes.doctorFeedback);
+  }
+
+  void navigateToComplaint() {
+    Get.toNamed(AppRoutes.doctorComplaint);
   }
 }

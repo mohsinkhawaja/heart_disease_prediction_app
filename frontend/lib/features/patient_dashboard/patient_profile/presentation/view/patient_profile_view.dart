@@ -17,6 +17,7 @@ class PatientProfileView extends GetView<PatientProfileViewModel> {
     return Scaffold(
       appBar: CustomAppBar.patient(
         title: AppStrings.profile,
+        backgroundColor: AppColors.patient,
         actions: [
           Obx(
             () => TextButton(
@@ -31,7 +32,6 @@ class PatientProfileView extends GetView<PatientProfileViewModel> {
             ),
           ),
         ],
-        backgroundColor: AppColors.background,
       ),
       body: Obx(
         () => LoadingOverlay(

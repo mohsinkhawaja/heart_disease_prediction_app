@@ -17,7 +17,10 @@ class DoctorLoginView extends GetView<DoctorLoginViewModel> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: CustomAppBar.doctor(title: 'Doctor Login'),
+      appBar: CustomAppBar.doctor(
+        title: 'Doctor Login',
+        backgroundColor: AppColors.background,
+      ),
       body: Obx(
         () => LoadingOverlay(
           isLoading: controller.isLoading.value,

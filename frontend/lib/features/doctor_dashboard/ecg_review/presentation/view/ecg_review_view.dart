@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:frontend/core/constants/app_colors.dart';
 import 'package:frontend/features/doctor_dashboard/ecg_review/presentation/viewmodels/ecg_review_viewmodel.dart';
 import 'package:get/get.dart';
 import 'package:frontend/core/shared_widgets/custom_appbar.dart';
@@ -13,7 +14,10 @@ class EcgReviewView extends GetView<ECGReviewViewModel> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: CustomAppBar.doctor(title: 'Review ECG'),
+      appBar: CustomAppBar.doctor(
+        title: 'Review ECG',
+        backgroundColor: AppColors.background,
+      ),
       body: Obx(
         () => LoadingOverlay(
           isLoading: controller.isLoading.value,

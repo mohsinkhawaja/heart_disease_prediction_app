@@ -124,21 +124,40 @@ class PDFService:
         story.append(title)
         
         # Report information table
-        report_info = [
-            ["Report ID:", f"ECG-{ecg_record.id:06d}"],
-            ["Generated:", datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S UTC")],
-            ["Analysis Date:", ecg_record.created_at.strftime("%Y-%m-%d %H:%M:%S")],
-            ["Status:", ecg_record.report_status.title()]
+        # Report information table - rearranged for 2 rows, multi-column
+        report_data = [
+            [
+                "Report ID:", f"ECG-{ecg_record.id:06d}",
+                "Generated:", datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S UTC")
+            ],
+            [
+                "Analysis Date:", ecg_record.created_at.strftime("%Y-%m-%d %H:%M:%S"),
+                "Status:", ecg_record.report_status.title()
+            ]
         ]
         
-        info_table = Table(report_info, colWidths=[2*inch, 3*inch])
+        # 4 Columns: Label, Value, Label, Value
+        # Total width approx 7 inches available (A4 width 8.27 - 1.0(L margin) - 0.25(R margin approx)?)
+        # Margins are 72 (1 inch) L/R. Usable width = 8.27 - 2 = 6.27 inch.
+        col_widths = [1.0*inch, 2.0*inch, 1.0*inch, 2.1*inch]
+        
+        info_table = Table(report_data, colWidths=col_widths)
         info_table.setStyle(TableStyle([
             ('FONTNAME', (0, 0), (-1, -1), 'Helvetica'),
             ('FONTSIZE', (0, 0), (-1, -1), 10),
-            ('ALIGN', (0, 0), (0, -1), 'RIGHT'),
-            ('ALIGN', (1, 0), (1, -1), 'LEFT'),
+            
+            # Align labels RIGHT, Values LEFT
+            ('ALIGN', (0, 0), (0, -1), 'RIGHT'), # Col 0 Labels
+            ('ALIGN', (1, 0), (1, -1), 'LEFT'),  # Col 1 Values
+            ('ALIGN', (2, 0), (2, -1), 'RIGHT'), # Col 2 Labels
+            ('ALIGN', (3, 0), (3, -1), 'LEFT'),  # Col 3 Values
+            
             ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
             ('BOTTOMPADDING', (0, 0), (-1, -1), 6),
+            ('FONTNAME', (0, 0), (0, -1), 'Helvetica-Bold'), # Bold first col labels
+            ('FONTNAME', (2, 0), (2, -1), 'Helvetica-Bold'), # Bold third col labels
+            ('TEXTCOLOR', (0, 0), (0, -1), HexColor('#34495E')), # Darker labels
+            ('TEXTCOLOR', (2, 0), (2, -1), HexColor('#34495E')),
         ]))
         
         story.append(info_table)
@@ -153,48 +172,96 @@ class PDFService:
         
         patient = ecg_record.patient
         
-        # Patient details table
-        # Allow override of patient demographics if provided in report request
+        # Overrides
         name_override = options.get('patient_name_override')
         age_override = options.get('age_override')
         gender_override = options.get('gender_override')
-        report_date_override = options.get('report_date')
-        additional_info = options.get('additional_info')
+        
+        # Prepare data values
+        p_name = name_override or patient.full_name
+        p_email = patient.email
+        p_age = f"{age_override} years" if age_override is not None else (f"{patient.age} years" if patient.age else "Not specified")
+        p_gender = gender_override or patient.gender or "Not specified"
+        p_blood = patient.blood_type or "Not specified"
 
-        patient_data = [
-            ["Name:", name_override or patient.full_name],
-            ["Email:", patient.email],
-            ["Age:", f"{age_override} years" if age_override is not None else (f"{patient.age} years" if patient.age else "Not specified")],
-            ["Gender:", gender_override or patient.gender or "Not specified"],
-            ["Blood Type:", patient.blood_type or "Not specified"],
+        # Row 1: Name and Email
+        row1_data = [
+            ["Name:", p_name, "Email:", p_email]
         ]
-
-        if report_date_override:
-            patient_data.append(["Report Date:", report_date_override])
+        # Cols: Label(0.8), Value(2.2), Label(0.8), Value(2.2) -> 6.0 inch
+        t1_widths = [0.8*inch, 2.2*inch, 0.8*inch, 2.2*inch]
         
-        if patient.medical_history:
-            patient_data.append(["Medical History:", patient.medical_history])
-        
-        if ecg_record.symptoms:
-            patient_data.append(["Reported Symptoms:", ecg_record.symptoms])
-        
-        if ecg_record.patient_notes:
-            patient_data.append(["Patient Notes:", ecg_record.patient_notes])
-        if additional_info:
-            patient_data.append(["Additional Info:", additional_info])
-        
-        patient_table = Table(patient_data, colWidths=[2*inch, 4*inch])
-        patient_table.setStyle(TableStyle([
+        table1 = Table(row1_data, colWidths=t1_widths)
+        table1.setStyle(TableStyle([
             ('FONTNAME', (0, 0), (-1, -1), 'Helvetica'),
             ('FONTSIZE', (0, 0), (-1, -1), 10),
             ('ALIGN', (0, 0), (0, -1), 'RIGHT'),
             ('ALIGN', (1, 0), (1, -1), 'LEFT'),
-            ('VALIGN', (0, 0), (-1, -1), 'TOP'),
-            ('BOTTOMPADDING', (0, 0), (-1, -1), 6),
+            ('ALIGN', (2, 0), (2, -1), 'RIGHT'),
+            ('ALIGN', (3, 0), (3, -1), 'LEFT'),
+            ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
             ('FONTNAME', (0, 0), (0, -1), 'Helvetica-Bold'),
+            ('FONTNAME', (2, 0), (2, -1), 'Helvetica-Bold'),
         ]))
+        story.append(table1)
         
-        story.append(patient_table)
+        # Row 2: Age, Gender, Blood Type
+        row2_data = [
+            ["Age:", p_age, "Gender:", p_gender, "Blood Type:", p_blood]
+        ]
+        # Cols: L(0.6), V(1.0), L(0.8), V(1.0), L(1.0), V(1.0) -> 5.4 inch
+        t2_widths = [0.6*inch, 1.2*inch, 0.8*inch, 1.2*inch, 1.0*inch, 1.2*inch]
+        
+        table2 = Table(row2_data, colWidths=t2_widths)
+        table2.setStyle(TableStyle([
+            ('FONTNAME', (0, 0), (-1, -1), 'Helvetica'),
+            ('FONTSIZE', (0, 0), (-1, -1), 10),
+            
+            ('ALIGN', (0, 0), (0, -1), 'RIGHT'),
+            ('ALIGN', (1, 0), (1, -1), 'LEFT'),
+            ('ALIGN', (2, 0), (2, -1), 'RIGHT'),
+            ('ALIGN', (3, 0), (3, -1), 'LEFT'),
+            ('ALIGN', (4, 0), (4, -1), 'RIGHT'),
+            ('ALIGN', (5, 0), (5, -1), 'LEFT'),
+            
+            ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+            # Bold all labels (Cols 0, 2, 4)
+            ('FONTNAME', (0, 0), (0, -1), 'Helvetica-Bold'),
+            ('FONTNAME', (2, 0), (2, -1), 'Helvetica-Bold'),
+            ('FONTNAME', (4, 0), (4, -1), 'Helvetica-Bold'),
+        ]))
+        story.append(table2)
+        
+        # Additional Info (Vertical List)
+        report_date_override = options.get('report_date')
+        additional_info = options.get('additional_info')
+        
+        extra_data = []
+        if report_date_override:
+            extra_data.append(["Report Date:", report_date_override])
+        if patient.medical_history:
+            extra_data.append(["Medical History:", patient.medical_history])
+        if ecg_record.symptoms:
+            extra_data.append(["Reported Symptoms:", ecg_record.symptoms])
+        if ecg_record.patient_notes:
+            extra_data.append(["Patient Notes:", ecg_record.patient_notes])
+        if additional_info:
+            extra_data.append(["Additional Info:", additional_info])
+            
+        if extra_data:
+            # Full width vertical list
+            extra_table = Table(extra_data, colWidths=[2*inch, 4*inch])
+            extra_table.setStyle(TableStyle([
+                ('FONTNAME', (0, 0), (-1, -1), 'Helvetica'),
+                ('FONTSIZE', (0, 0), (-1, -1), 10),
+                ('ALIGN', (0, 0), (0, -1), 'RIGHT'),
+                ('ALIGN', (1, 0), (1, -1), 'LEFT'),
+                ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+                ('BOTTOMPADDING', (0, 0), (-1, -1), 6),
+                ('FONTNAME', (0, 0), (0, -1), 'Helvetica-Bold'),
+            ]))
+            story.append(Spacer(1, 4))
+            story.append(extra_table)
         story.append(Spacer(1, 20))
     
     async def _add_ai_analysis(self, story: list, ecg_record: ECGRecord, options: Dict[str, Any]):

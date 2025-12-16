@@ -154,6 +154,8 @@ class PatientDashboardViewModel extends GetxController {
   void navigateToReports() => Get.toNamed('/patient-reports');
   void navigateToECGDetails(int recordId) =>
       Get.toNamed('/ecg-details/$recordId');
+  void navigateToSubmitComplaint() => Get.toNamed(AppRoutes.submitComplaint);
+  void navigateToProvideFeedback() => Get.toNamed(AppRoutes.provideFeedback);
 
   void showNotifications() {
     Get.snackbar(

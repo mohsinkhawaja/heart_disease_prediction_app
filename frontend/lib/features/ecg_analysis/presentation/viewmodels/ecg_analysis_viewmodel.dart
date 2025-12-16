@@ -1,18 +1,16 @@
+import 'dart:io' as io;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:frontend/features/patient_dashboard/dashboard/presentation/viewmodel/patient_home_viewmodel.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:universal_io/io.dart';
 import 'package:path_provider/path_provider.dart';
-// ignore: avoid_web_libraries_in_flutter
-import 'dart:html' as html show AnchorElement, Blob, Url;
-
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/services/api_service.dart';
 import '../../../../core/models/ecg_record.dart';
 import '../../../../routes/app_routes.dart';
+import '../../../../core/utils/web_file_downloader_export.dart';
 
 class ECGAnalysisViewModel extends GetxController {
   final ApiService _apiService = Get.find<ApiService>();
@@ -253,22 +251,17 @@ class ECGAnalysisViewModel extends GetxController {
       final bytes = response.bodyBytes;
 
       if (kIsWeb) {
-        // Web download
-        final blob = html.Blob([bytes]);
-        final url = html.Url.createObjectUrlFromBlob(blob);
-        html.AnchorElement(href: url)
-          ..setAttribute(
-            'download',
-            'ECG_Report_${record.id}_${DateTime.now().millisecondsSinceEpoch}.pdf',
-          )
-          ..click();
-        html.Url.revokeObjectUrl(url);
+        // Web: Trigger browser download
+        WebFileDownloader.downloadBytes(
+          bytes,
+          'ECG_Report_${record.id}_${DateTime.now().millisecondsSinceEpoch}.pdf',
+        );
       } else {
-        // Mobile download
+        // Mobile: Save to documents directory
         final directory = await getApplicationDocumentsDirectory();
         final filePath =
             '${directory.path}/ECG_Report_${record.id}_${DateTime.now().millisecondsSinceEpoch}.pdf';
-        final file = File(filePath);
+        final file = io.File(filePath);
         await file.writeAsBytes(bytes, flush: true);
       }
 

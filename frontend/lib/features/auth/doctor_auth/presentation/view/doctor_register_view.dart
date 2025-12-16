@@ -10,7 +10,7 @@ import 'package:frontend/features/auth/widgets/custom_text_field.dart';
 import 'package:frontend/features/auth/widgets/file_upload_field.dart';
 import 'package:frontend/features/auth/widgets/phone_input_field.dart';
 import 'package:frontend/features/auth/widgets/specialization_dropdown.dart';
-import 'package:frontend/features/auth/widgets/google_signin_button.dart';
+
 import 'package:get/get.dart';
 
 class DoctorRegisterView extends GetView<DoctorRegisterViewModel> {
@@ -19,7 +19,10 @@ class DoctorRegisterView extends GetView<DoctorRegisterViewModel> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: CustomAppBar.doctor(title: 'Doctor Registration'),
+      appBar: CustomAppBar.doctor(
+        title: 'Doctor Registration',
+        backgroundColor: AppColors.background,
+      ),
       body: Obx(
         () => LoadingOverlay(
           isLoading: controller.isLoading.value,
@@ -51,32 +54,6 @@ class DoctorRegisterView extends GetView<DoctorRegisterViewModel> {
                       color: AppColors.textSecondary,
                     ),
                     textAlign: TextAlign.center,
-                  ),
-
-                  const SizedBox(height: 32),
-
-                  // Google Sign Up Option
-                  Obx(
-                    () => GoogleSignInButton(
-                      onPressed: controller.signUpWithGoogle,
-                      isLoading: controller.isGoogleSignInLoading.value,
-                      accentColor: AppColors.doctor,
-                      text: 'Sign up with Google',
-                    ),
-                  ),
-
-                  const SizedBox(height: 24),
-
-                  // Divider
-                  const Row(
-                    children: [
-                      Expanded(child: Divider()),
-                      Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 16),
-                        child: Text('OR'),
-                      ),
-                      Expanded(child: Divider()),
-                    ],
                   ),
 
                   const SizedBox(height: 32), // Personal Information Section

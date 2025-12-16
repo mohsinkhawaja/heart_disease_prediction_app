@@ -48,6 +48,8 @@ class DoctorProfileView extends GetView<DoctorProfileViewModel> {
                 _buildProfessionalInfoSection(),
                 const SizedBox(height: 24),
                 _buildAccountSettingsSection(),
+                const SizedBox(height: 24),
+                _buildSupportSection(),
                 const SizedBox(height: 40),
               ],
             ),
@@ -166,6 +168,47 @@ class DoctorProfileView extends GetView<DoctorProfileViewModel> {
               subtitle: const Text('Sign out of your account'),
               trailing: const Icon(Icons.arrow_forward_ios, size: 16),
               onTap: controller.showLogoutDialog,
+              contentPadding: EdgeInsets.zero,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSupportSection() {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Support & Feedback',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+            ),
+            const SizedBox(height: 16),
+            ListTile(
+              leading: const Icon(
+                Icons.feedback_outlined,
+                color: AppColors.textSecondary,
+              ),
+              title: const Text('Submit Feedback'),
+              subtitle: const Text('Share your thoughts and suggestions'),
+              trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+              onTap: controller.navigateToFeedback,
+              contentPadding: EdgeInsets.zero,
+            ),
+            const Divider(),
+            ListTile(
+              leading: const Icon(
+                Icons.report_problem_outlined,
+                color: AppColors.textSecondary,
+              ),
+              title: const Text('Report an Issue'),
+              subtitle: const Text('Report technical problems or bugs'),
+              trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+              onTap: controller.navigateToComplaint,
               contentPadding: EdgeInsets.zero,
             ),
           ],

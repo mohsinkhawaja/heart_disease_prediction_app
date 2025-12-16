@@ -4,8 +4,6 @@ import 'package:image_picker/image_picker.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:frontend/core/services/api_service.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
-import 'dart:convert';
 import 'package:frontend/core/services/audio_service.dart';
 import 'package:frontend/routes/app_routes.dart';
 import 'package:universal_io/io.dart';

@@ -22,7 +22,10 @@ class ForgotPasswordView extends StatelessWidget {
       backgroundColor: AppColors.background,
       appBar:
           userType == 'doctor'
-              ? CustomAppBar.doctor(title: 'Forgot Password')
+              ? CustomAppBar.doctor(
+                title: 'Forgot Password',
+                backgroundColor: AppColors.doctor,
+              )
               : CustomAppBar.patient(
                 title: 'Forgot Password',
                 backgroundColor: AppColors.patient,

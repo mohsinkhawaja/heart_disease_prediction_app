@@ -13,7 +13,7 @@ class EnhancedResultsView extends GetView<EnhancedResultsViewModel> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: CustomAppBar.patient(
-        title: 'Analysis Results',
+        title: 'Enhanced Results',
         backgroundColor: AppColors.patient,
         actions: [
           IconButton(

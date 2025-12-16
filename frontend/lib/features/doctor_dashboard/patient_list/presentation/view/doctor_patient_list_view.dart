@@ -13,7 +13,10 @@ class DoctorPatientListView extends GetView<DoctorPatientListViewModel> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: CustomAppBar.doctor(title: AppStrings.myPatients),
+      appBar: CustomAppBar.doctor(
+        title: AppStrings.myPatients,
+        backgroundColor: AppColors.background,
+      ),
       body: Obx(
         () => LoadingOverlay(
           isLoading: controller.isLoading.value,

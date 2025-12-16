@@ -15,7 +15,10 @@ class DoctorDocumentView extends StatelessWidget {
     final controller = Get.put(DoctorDocumentService());
 
     return Scaffold(
-      appBar: CustomAppBar.doctor(title: 'Credential Documents'),
+      appBar: CustomAppBar.doctor(
+        title: 'Credential Documents',
+        backgroundColor: AppColors.background,
+      ),
       body: Obx(
         () => LoadingOverlay(
           isLoading: controller.isLoading.value,

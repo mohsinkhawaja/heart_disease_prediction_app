@@ -436,3 +436,143 @@ async def get_monthly_analytics(
         "monthly_reviews": [{"month": str(r.month), "count": r.count} for r in monthly_reviews],
         "monthly_prescriptions": [{"month": str(p.month), "count": p.count} for p in monthly_prescriptions]
     }
+
+@router.post("/complaints")
+async def submit_doctor_complaint(
+    complaint_data: dict,
+    current_doctor: User = Depends(get_current_doctor_user),
+    db: Session = Depends(get_db)
+):
+    """Submit a complaint from doctor about services or technical issues"""
+    from app.models.complaint import Complaint
+    
+    # Create complaint
+    complaint_dict = {
+        'complainant_id': current_doctor.id,
+        'subject': complaint_data.get('subject'),
+        'description': complaint_data.get('description'),
+        'category': complaint_data.get('category', 'technical'),
+        'priority': complaint_data.get('priority', 'normal'),
+        'contact_email': complaint_data.get('contact_email'),
+        'contact_phone': complaint_data.get('contact_phone')
+    }
+    
+    complaint = Complaint(**complaint_dict)
+    db.add(complaint)
+    db.commit()
+    db.refresh(complaint)
+    
+    return {
+        "id": complaint.id,
+        "subject": complaint.subject,
+        "category": complaint.category,
+        "status": complaint.status,
+        "created_at": complaint.created_at,
+        "message": "Complaint submitted successfully"
+    }
+
+@router.get("/complaints")
+async def get_doctor_complaints(
+    current_doctor: User = Depends(get_current_doctor_user),
+    db: Session = Depends(get_db),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=100)
+):
+    """Get doctor's submitted complaints"""
+    from app.models.complaint import Complaint
+    
+    complaints = db.query(Complaint).filter(
+        Complaint.complainant_id == current_doctor.id
+    ).order_by(desc(Complaint.created_at)).offset(skip).limit(limit).all()
+    
+    total = db.query(Complaint).filter(
+        Complaint.complainant_id == current_doctor.id
+    ).count()
+    
+    return {
+        "complaints": [
+            {
+                "id": c.id,
+                "subject": c.subject,
+                "description": c.description,
+                "category": c.category,
+                "priority": c.priority,
+                "status": c.status,
+                "admin_response": c.admin_response,
+                "created_at": c.created_at,
+                "resolution_timestamp": c.resolution_timestamp
+            } for c in complaints
+        ],
+        "total": total,
+        "page": skip // limit + 1,
+        "pages": (total + limit - 1) // limit,
+        "per_page": limit
+    }
+
+@router.post("/feedback/submit")
+async def submit_doctor_feedback(
+    feedback_data: dict,
+    current_doctor: User = Depends(get_current_doctor_user),
+    db: Session = Depends(get_db)
+):
+    """Submit feedback/rating from doctor about the app or services"""
+    
+    # Create feedback
+    feedback_dict = {
+        'reviewer_id': current_doctor.id,
+        'feedback_type': feedback_data.get('feedback_type', 'app'),
+        'rating': feedback_data.get('rating'),
+        'title': feedback_data.get('title'),
+        'review_text': feedback_data.get('review_text'),
+        'service_category': feedback_data.get('service_category'),
+        'is_anonymous': feedback_data.get('is_anonymous', False)
+    }
+    
+    feedback = Feedback(**feedback_dict)
+    db.add(feedback)
+    db.commit()
+    db.refresh(feedback)
+    
+    return {
+        "id": feedback.id,
+        "rating": feedback.rating,
+        "feedback_type": feedback.feedback_type,
+        "created_at": feedback.created_at,
+        "message": "Feedback submitted successfully"
+    }
+
+@router.get("/feedback/submitted")
+async def get_doctor_submitted_feedback(
+    current_doctor: User = Depends(get_current_doctor_user),
+    db: Session = Depends(get_db),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=100)
+):
+    """Get doctor's submitted feedback"""
+    
+    feedback = db.query(Feedback).filter(
+        Feedback.reviewer_id == current_doctor.id
+    ).order_by(desc(Feedback.created_at)).offset(skip).limit(limit).all()
+    
+    total = db.query(Feedback).filter(
+        Feedback.reviewer_id == current_doctor.id
+    ).count()
+    
+    return {
+        "feedback": [
+            {
+                "id": f.id,
+                "rating": f.rating,
+                "title": f.title,
+                "review_text": f.review_text,
+                "feedback_type": f.feedback_type,
+                "service_category": f.service_category,
+                "is_approved": f.is_approved,
+                "created_at": f.created_at
+            } for f in feedback
+        ],
+        "total": total,
+        "page": skip // limit + 1,
+        "pages": (total + limit - 1) // limit,
+        "per_page": limit
+    }

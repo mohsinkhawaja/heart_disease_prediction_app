@@ -31,6 +31,7 @@ class ECGResultsView extends GetView<ECGAnalysisViewModel> {
     return Scaffold(
       appBar: CustomAppBar.patient(
         title: 'ECG Results',
+        backgroundColor: AppColors.patient,
         actions: [
           Obx(
             () => IconButton(
@@ -51,7 +52,6 @@ class ECGResultsView extends GetView<ECGAnalysisViewModel> {
             ),
           ),
         ],
-        backgroundColor: AppColors.background,
       ),
       body: Obx(
         () => LoadingOverlay(

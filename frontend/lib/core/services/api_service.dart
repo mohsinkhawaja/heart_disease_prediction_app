@@ -20,7 +20,7 @@ class ApiService extends GetxService {
           ? 'http://127.0.0.1:8000'
           : (kDebugMode
               ? (Platform.isAndroid
-                  ? 'http://10.0.2.2:8000' // Android Emulator
+                  ? 'http://192.168.100.3:8000' // Physical Device (Local IP)
                   : 'http://localhost:8000') // iOS Simulator
               : 'https://your-production-url.com'); // Production
 
@@ -1094,18 +1094,6 @@ class ApiService extends GetxService {
     );
   }
 
-  Future<Map<String, dynamic>> submitComplaint(
-    Map<String, dynamic> complaintData,
-  ) async {
-    return await post('/api/patient/complaints', data: complaintData);
-  }
-
-  Future<Map<String, dynamic>> submitFeedback(
-    Map<String, dynamic> feedbackData,
-  ) async {
-    return await post('/api/patient/feedback', data: feedbackData);
-  }
-
   Future<dynamic> getAssignedPatients({int skip = 0, int limit = 50}) async {
     final params = <String, String>{
       'skip': skip.toString(),
@@ -1142,6 +1130,76 @@ class ApiService extends GetxService {
     Map<String, dynamic> prescriptionData,
   ) async {
     return await post('/api/doctor/prescriptions', data: prescriptionData);
+  }
+
+  // Complaint and Feedback Endpoints (Patient)
+  Future<Map<String, dynamic>> submitComplaint(
+    Map<String, dynamic> complaintData,
+  ) async {
+    return await post('/api/patient/complaints', data: complaintData);
+  }
+
+  Future<Map<String, dynamic>> getComplaints({
+    int skip = 0,
+    int limit = 20,
+  }) async {
+    final params = <String, String>{
+      'skip': skip.toString(),
+      'limit': limit.toString(),
+    };
+    return await get('/api/patient/complaints', queryParams: params);
+  }
+
+  Future<Map<String, dynamic>> submitFeedback(
+    Map<String, dynamic> feedbackData,
+  ) async {
+    return await post('/api/patient/feedback', data: feedbackData);
+  }
+
+  Future<Map<String, dynamic>> getFeedback({
+    int skip = 0,
+    int limit = 20,
+  }) async {
+    final params = <String, String>{
+      'skip': skip.toString(),
+      'limit': limit.toString(),
+    };
+    return await get('/api/patient/feedback', queryParams: params);
+  }
+
+  // Complaint and Feedback Endpoints (Doctor)
+  Future<Map<String, dynamic>> submitDoctorComplaint(
+    Map<String, dynamic> complaintData,
+  ) async {
+    return await post('/api/doctor/complaints', data: complaintData);
+  }
+
+  Future<Map<String, dynamic>> getDoctorComplaints({
+    int skip = 0,
+    int limit = 20,
+  }) async {
+    final params = <String, String>{
+      'skip': skip.toString(),
+      'limit': limit.toString(),
+    };
+    return await get('/api/doctor/complaints', queryParams: params);
+  }
+
+  Future<Map<String, dynamic>> submitDoctorFeedback(
+    Map<String, dynamic> feedbackData,
+  ) async {
+    return await post('/api/doctor/feedback/submit', data: feedbackData);
+  }
+
+  Future<Map<String, dynamic>> getDoctorSubmittedFeedback({
+    int skip = 0,
+    int limit = 20,
+  }) async {
+    final params = <String, String>{
+      'skip': skip.toString(),
+      'limit': limit.toString(),
+    };
+    return await get('/api/doctor/feedback/submitted', queryParams: params);
   }
 }
 

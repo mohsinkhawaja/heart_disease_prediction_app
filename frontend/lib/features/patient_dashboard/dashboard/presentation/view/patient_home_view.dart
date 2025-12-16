@@ -18,6 +18,7 @@ class PatientHomeView extends GetView<PatientHomeViewModel> {
         // The app bar now fetches the user's name and has a menu icon
         title:
             'Welcome, ${controller.currentUser.value?.fullName ?? 'Patient'}',
+        backgroundColor: AppColors.patient,
         leading: Builder(
           builder:
               (context) => IconButton(
@@ -31,7 +32,6 @@ class PatientHomeView extends GetView<PatientHomeViewModel> {
             onPressed: controller.showNotifications,
           ),
         ],
-        backgroundColor: AppColors.background,
       ),
       drawer: _buildDrawer(context),
       body: Obx(

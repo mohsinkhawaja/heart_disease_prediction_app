@@ -18,7 +18,7 @@ class PatientLoginView extends GetView<PatientLoginViewModel> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: CustomAppBar.patient(
-        title: AppStrings.patient,
+        title: 'Patient Login',
         backgroundColor: AppColors.patient,
       ),
       body: Obx(
@@ -108,36 +108,28 @@ class PatientLoginView extends GetView<PatientLoginViewModel> {
 
                   const SizedBox(height: 32),
 
-                  // Login Button
-                  AuthButton(
-                    text: AppStrings.login,
-                    onPressed: controller.login,
-                    backgroundColor: AppColors.patient,
-                  ),
-
-                  const SizedBox(height: 24),
-
-                  // Divider
-                  const Row(
+                  // Login and Google Sign In Buttons
+                  Row(
                     children: [
-                      Expanded(child: Divider()),
-                      Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 16),
-                        child: Text('OR'),
+                      Expanded(
+                        child: AuthButton(
+                          text: AppStrings.login,
+                          onPressed: controller.login,
+                          backgroundColor: AppColors.patient,
+                        ),
                       ),
-                      Expanded(child: Divider()),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Obx(
+                          () => GoogleSignInButton(
+                            onPressed: controller.signInWithGoogle,
+                            isLoading: controller.isGoogleSignInLoading.value,
+                            accentColor: AppColors.patient,
+                            text: 'Google Sign In',
+                          ),
+                        ),
+                      ),
                     ],
-                  ),
-                  const SizedBox(height: 24),
-
-                  // Google Sign In Button
-                  Obx(
-                    () => GoogleSignInButton(
-                      onPressed: controller.signInWithGoogle,
-                      isLoading: controller.isGoogleSignInLoading.value,
-                      accentColor: AppColors.patient,
-                      text: 'Continue with Google',
-                    ),
                   ),
 
                   const SizedBox(height: 24),

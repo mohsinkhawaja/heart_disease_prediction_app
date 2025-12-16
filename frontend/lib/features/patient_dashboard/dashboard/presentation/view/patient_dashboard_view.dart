@@ -17,13 +17,13 @@ class PatientDashboardView extends GetView<PatientDashboardViewModel> {
     return Scaffold(
       appBar: CustomAppBar.patient(
         title: AppStrings.dashboard,
+        backgroundColor: AppColors.patient,
         actions: [
           IconButton(
             icon: const Icon(Icons.notifications_outlined),
             onPressed: controller.showNotifications,
           ),
         ],
-        backgroundColor: AppColors.background,
       ),
       body: Obx(
         () => LoadingOverlay(
@@ -217,6 +217,30 @@ class PatientDashboardView extends GetView<PatientDashboardViewModel> {
                 icon: Icons.emergency,
                 color: AppColors.error,
                 onTap: controller.showEmergencyOptions,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: QuickActionCard(
+                title: 'Submit Complaint',
+                subtitle: 'Report an issue',
+                icon: Icons.report_problem_outlined,
+                color: AppColors.warning,
+                onTap: controller.navigateToSubmitComplaint,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: QuickActionCard(
+                title: 'Provide Feedback',
+                subtitle: 'Rate your experience',
+                icon: Icons.star_outline,
+                color: AppColors.success,
+                onTap: controller.navigateToProvideFeedback,
               ),
             ),
           ],

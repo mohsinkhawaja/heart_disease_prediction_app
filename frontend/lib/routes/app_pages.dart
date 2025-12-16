@@ -12,6 +12,10 @@ import 'package:frontend/features/doctor_dashboard/doctor_profile/presentation/v
 import 'package:frontend/features/doctor_dashboard/doctor_profile/presentation/bindings/doctor_profile_binding.dart';
 import 'package:frontend/features/doctor_dashboard/pending_reviews/presentation/view/pending_reviews_view.dart';
 import 'package:frontend/features/doctor_dashboard/pending_reviews/presentation/bindings/pending_reviews_binding.dart';
+import 'package:frontend/features/doctor_dashboard/doctor_complaint/presentation/view/doctor_complaint_view.dart';
+import 'package:frontend/features/doctor_dashboard/doctor_complaint/presentation/bindings/doctor_complaint_binding.dart';
+import 'package:frontend/features/doctor_dashboard/doctor_feedback/presentation/view/doctor_feedback_view.dart';
+import 'package:frontend/features/doctor_dashboard/doctor_feedback/presentation/bindings/doctor_feedback_binding.dart';
 import 'package:frontend/features/admin_dashboard/doctor_approval/presentation/bindings/doctor_approval_binding.dart';
 import 'package:frontend/core/middleware/route_guard.dart';
 import 'package:frontend/features/admin_dashboard/doctor_approval/presentation/view/doctor_approval_view.dart';
@@ -67,6 +71,10 @@ import '../features/admin_dashboard/complaint_management/presentation/bindings/c
 
 import '../features/admin_dashboard/feedback_management/presentation/view/feedback_management_view.dart';
 import '../features/admin_dashboard/feedback_management/presentation/bindings/feedback_management_binding.dart';
+import '../features/patient_dashboard/submit_complaint/presentation/view/submit_complaint_view.dart';
+import '../features/patient_dashboard/submit_complaint/presentation/bindings/submit_complaint_binding.dart';
+import '../features/patient_dashboard/provide_feedback/presentation/view/provide_feedback_view.dart';
+import '../features/patient_dashboard/provide_feedback/presentation/bindings/provide_feedback_binding.dart';
 
 import 'app_routes.dart';
 
@@ -174,6 +182,18 @@ class AppPages {
       binding: ConsultationHistoryBinding(),
     ),
 
+    // Patient Complaint and Feedback
+    GetPage(
+      name: AppRoutes.submitComplaint,
+      page: () => const SubmitComplaintView(),
+      binding: SubmitComplaintBinding(),
+    ),
+    GetPage(
+      name: AppRoutes.provideFeedback,
+      page: () => const ProvideFeedbackView(),
+      binding: ProvideFeedbackBinding(),
+    ),
+
     // Doctor Dashboard
     GetPage(
       name: AppRoutes.doctorDashboard,
@@ -208,6 +228,16 @@ class AppPages {
       name: AppRoutes.pendingReviews,
       page: () => const PendingReviewsView(),
       binding: PendingReviewsBinding(),
+    ),
+    GetPage(
+      name: AppRoutes.doctorComplaint,
+      page: () => const DoctorComplaintView(),
+      binding: DoctorComplaintBinding(),
+    ),
+    GetPage(
+      name: AppRoutes.doctorFeedback,
+      page: () => const DoctorFeedbackView(),
+      binding: DoctorFeedbackBinding(),
     ),
 
     // Admin Dashboard

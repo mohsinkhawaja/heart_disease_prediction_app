@@ -32,6 +32,8 @@ abstract class AppRoutes {
   static const String pendingReviews = '/pending-reviews';
   static const String createPrescription = '/create-prescription';
   static const String doctorPrescriptions = '/doctor-prescriptions';
+  static const String doctorComplaint = '/doctor-complaint';
+  static const String doctorFeedback = '/doctor-feedback';
 
   // Admin routes
   static const String adminLogin = '/admin-login';

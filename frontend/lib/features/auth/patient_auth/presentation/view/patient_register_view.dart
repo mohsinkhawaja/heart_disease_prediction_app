@@ -20,7 +20,7 @@ class PatientRegisterView extends GetView<PatientRegisterViewModel> {
     return Scaffold(
       appBar: CustomAppBar.patient(
         title: 'Patient Registration',
-        backgroundColor: AppColors.doctor,
+        backgroundColor: AppColors.patient,
       ),
       body: Obx(
         () => LoadingOverlay(

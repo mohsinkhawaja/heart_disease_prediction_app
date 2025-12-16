@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:frontend/core/constants/app_colors.dart';
-import 'package:frontend/core/constants/app_strings.dart';
 import 'package:frontend/core/shared_widgets/custom_appbar.dart';
 import 'package:frontend/core/shared_widgets/loading_overlay.dart';
 import 'package:frontend/features/patient_dashboard/consultation_history/presentation/viewmodels/consultation_history_viewmodel.dart';
@@ -14,7 +13,7 @@ class ConsultationHistoryView extends GetView<ConsultationHistoryViewModel> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: CustomAppBar.patient(
-        title: AppStrings.consultationHistory,
+        title: 'Consultation History',
         backgroundColor: AppColors.patient,
       ),
       body: Obx(
