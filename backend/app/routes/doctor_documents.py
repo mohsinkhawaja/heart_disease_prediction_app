@@ -2,15 +2,16 @@
 Doctor document management routes
 """
 from fastapi import APIRouter, Depends, UploadFile, File, Form, HTTPException, status
-from fastapi.responses import FileResponse
+from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 from typing import List, Optional
-import os
+import io
 
 from app.core.database import get_db
 from app.core.deps import get_current_doctor_user, get_current_admin_user
 from app.models.user import User
 from app.services.doctor_document_service import DoctorDocumentService
+from app.services.storage_service import get_storage
 from app.schemas.doctor_document import (
     DoctorDocumentResponse,
     DoctorDocumentListResponse,
@@ -66,16 +67,17 @@ async def download_document(
             detail="Document not found"
         )
     
-    if not os.path.exists(document.file_path):
+    storage = get_storage()
+    if not storage.exists(document.file_path):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="File not found on server"
         )
-    
-    return FileResponse(
-        path=document.file_path,
-        filename=document.document_name,
-        media_type=document.mime_type
+
+    return StreamingResponse(
+        io.BytesIO(storage.read(document.file_path)),
+        media_type=document.mime_type,
+        headers={"Content-Disposition": f'attachment; filename="{document.document_name}"'}
     )
 
 @router.delete("/{document_id}")
@@ -173,14 +175,15 @@ async def admin_download_document(
             detail="Document not found"
         )
     
-    if not os.path.exists(document.file_path):
+    storage = get_storage()
+    if not storage.exists(document.file_path):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="File not found on server"
         )
-    
-    return FileResponse(
-        path=document.file_path,
-        filename=document.document_name,
-        media_type=document.mime_type
+
+    return StreamingResponse(
+        io.BytesIO(storage.read(document.file_path)),
+        media_type=document.mime_type,
+        headers={"Content-Disposition": f'attachment; filename="{document.document_name}"'}
     )

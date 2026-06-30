@@ -85,19 +85,22 @@ async def rate_limit_middleware(request: Request, call_next):
     bucket.append(now)
     return await call_next(request)
 
-# Add CORS middleware
+# Add CORS middleware. ALLOWED_ORIGINS env var controls this; defaults to "*"
+# for local development. allow_credentials with a wildcard origin is invalid
+# per the CORS spec anyway, so locking this down also fixes credentialed
+# requests once ALLOWED_ORIGINS is set to real origin(s) in production.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # In production, specify exact origins
+    allow_origins=settings.BACKEND_CORS_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Add trusted host middleware for security
+# Add trusted host middleware for security. ALLOWED_HOSTS env var controls this.
 app.add_middleware(
     TrustedHostMiddleware,
-    allowed_hosts=["*"]  # In production, specify exact hosts
+    allowed_hosts=settings.TRUSTED_HOSTS
 )
 
 # Mount static files

@@ -103,9 +103,15 @@ class User(Base):
 
     @property
     def profile_picture_url(self):
-        """Public URL for the uploaded avatar, served via the /profile_pictures static mount"""
+        """Public URL for the uploaded avatar: an R2 public URL when object
+        storage is configured, otherwise the local /profile_pictures static mount."""
         if not self.profile_picture_path:
             return None
+        from app.services.storage_service import get_storage
+        storage = get_storage()
+        r2_url = storage.public_url(self.profile_picture_path)
+        if r2_url:
+            return r2_url
         return f"/profile_pictures/{os.path.basename(self.profile_picture_path)}"
     
     def update_rating(self, new_rating: float):

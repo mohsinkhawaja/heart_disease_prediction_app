@@ -6,7 +6,6 @@ from sqlalchemy.orm import Session
 from sqlalchemy import desc, func
 from typing import List, Optional
 import os
-import shutil
 from datetime import datetime
 
 from app.core.database import get_db
@@ -22,6 +21,7 @@ from app.services.ecg_service import ECGService
 from app.services.ml_service import MLService
 from app.services.pdf_service import PDFService
 from app.services.ecg_validator import get_ecg_validator
+from app.services.storage_service import get_storage
 from app.core.logging_utils import with_timing
 import logging
 logger = logging.getLogger("app")
@@ -105,21 +105,14 @@ async def upload_ecg(
             # Don't block upload if validation fails due to technical error
             logger.warning("Proceeding with upload despite validation error")
     
-    # Reset file pointer
-    await file.seek(0)
-    
-    # Create upload directory
-    os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
-    
-    # Generate unique filename
+    # Generate unique filename / storage key
     timestamp = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
     filename = f"ecg_{current_user.id}_{timestamp}_{file.filename}"
-    file_path = os.path.join(settings.UPLOAD_DIR, filename)
-    
-    # Save file
+    file_path = os.path.join(settings.UPLOAD_DIR, filename).replace("\\", "/")
+
+    # Save file (local disk or R2, depending on configuration)
     try:
-        with open(file_path, "wb") as buffer:
-            shutil.copyfileobj(file.file, buffer)
+        get_storage().save_bytes(content, file_path)
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -307,17 +300,19 @@ async def download_ecg_file(
             detail="Access denied"
         )
     
-    if not os.path.exists(record.file_path):
+    if not get_storage().exists(record.file_path):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="File not found"
         )
-    
-    from fastapi.responses import FileResponse
-    return FileResponse(
-        record.file_path,
-        filename=record.original_filename,
-        media_type='application/octet-stream'
+
+    from fastapi.responses import StreamingResponse
+    import io as _io
+    content = get_storage().read(record.file_path)
+    return StreamingResponse(
+        _io.BytesIO(content),
+        media_type='application/octet-stream',
+        headers={"Content-Disposition": f'attachment; filename="{record.original_filename}"'}
     )
 
 @router.post("/records/{record_id}/generate-report")
@@ -387,18 +382,20 @@ async def download_ecg_report(
     if current_user.user_type == "doctor" and record.reviewed_by_id != current_user.id:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
 
-    if not record.report_path or not os.path.exists(record.report_path):
+    if not record.report_path or not get_storage().exists(record.report_path):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Report not found"
         )
-    
-    from fastapi.responses import FileResponse
+
+    from fastapi.responses import StreamingResponse
+    import io as _io
     filename = f"ECG_Report_{record.id}_{record.patient.full_name.replace(' ', '_')}.pdf"
-    return FileResponse(
-        record.report_path,
-        filename=filename,
-        media_type='application/pdf'
+    content = get_storage().read(record.report_path)
+    return StreamingResponse(
+        _io.BytesIO(content),
+        media_type='application/pdf',
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'}
     )
 
 @router.get("/stats", response_model=ECGStatsResponse)
@@ -467,10 +464,11 @@ async def delete_ecg_record(
     
     # Delete associated files
     try:
-        if os.path.exists(record.file_path):
-            os.remove(record.file_path)
-        if record.report_path and os.path.exists(record.report_path):
-            os.remove(record.report_path)
+        storage = get_storage()
+        if storage.exists(record.file_path):
+            storage.delete(record.file_path)
+        if record.report_path and storage.exists(record.report_path):
+            storage.delete(record.report_path)
     except Exception as e:
         # Log error but don't fail the deletion
         pass

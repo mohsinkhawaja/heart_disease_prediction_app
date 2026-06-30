@@ -20,14 +20,17 @@ import io
 from app.core.config import settings
 from app.models.ecg_record import ECGRecord
 from app.models.user import User
+from app.services.storage_service import get_storage
 
 class PDFService:
     """Service for generating PDF reports"""
-    
+
     def __init__(self):
         self.styles = getSampleStyleSheet()
         self.report_dir = settings.REPORTS_DIR
-        os.makedirs(self.report_dir, exist_ok=True)
+        self.storage = get_storage()
+        if self.storage.backend == "local":
+            os.makedirs(self.report_dir, exist_ok=True)
         
         # Custom styles
         self.title_style = ParagraphStyle(
@@ -63,53 +66,58 @@ class PDFService:
         """Generate comprehensive ECG analysis report"""
         
         try:
-            # Generate filename
+            # Generate filename / storage key
             timestamp = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
             filename = f"ECG_Report_{ecg_record.id}_{timestamp}.pdf"
-            filepath = os.path.join(self.report_dir, filename)
-            
-            # Create PDF document
+            key = os.path.join(self.report_dir, filename).replace("\\", "/")
+
+            # Build into an in-memory buffer; reportlab accepts a file-like
+            # object just as happily as a path, and this lets the same code
+            # work whether the final bytes land on local disk or in R2.
+            buffer = io.BytesIO()
             doc = SimpleDocTemplate(
-                filepath,
+                buffer,
                 pagesize=A4,
                 rightMargin=72,
                 leftMargin=72,
                 topMargin=72,
                 bottomMargin=18
             )
-            
+
             # Build content
             story = []
-            
+
             # Header
             await self._add_header(story, ecg_record)
-            
+
             # Patient Information
             await self._add_patient_info(story, ecg_record, options)
-            
+
             # ECG Analysis Results
             if options.get('include_ai_analysis', True):
                 await self._add_ai_analysis(story, ecg_record, options)
-            
+
             # Doctor Review
             if options.get('include_doctor_review', True) and ecg_record.is_reviewed:
                 await self._add_doctor_review(story, ecg_record)
-            
+
             # Recommendations
             if options.get('include_recommendations', True):
                 await self._add_recommendations(story, ecg_record)
-            
+
             # ECG Image
             await self._add_ecg_image(story, ecg_record)
-            
+
             # Footer
             await self._add_footer(story, ecg_record)
-            
+
             # Build PDF
             doc.build(story)
-            
-            return filepath
-            
+
+            self.storage.save_bytes(buffer.getvalue(), key)
+
+            return key
+
         except Exception as e:
             raise Exception(f"Error generating PDF report: {str(e)}")
     
@@ -404,13 +412,13 @@ class PDFService:
         """Add ECG image to report"""
         
         try:
-            if os.path.exists(ecg_record.file_path):
+            if self.storage.exists(ecg_record.file_path):
                 # Section heading
                 heading = Paragraph("ECG Recording", self.heading_style)
                 story.append(heading)
-                
+
                 # Add image
-                img = Image(ecg_record.file_path)
+                img = Image(io.BytesIO(self.storage.read(ecg_record.file_path)))
                 
                 # Scale image to fit page
                 img_width, img_height = img.imageWidth, img.imageHeight
@@ -494,13 +502,15 @@ class PDFService:
         """Generate prescription PDF report"""
         
         try:
-            # Generate filename
+            # Generate filename / storage key
             timestamp = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
             filename = f"Prescription_{prescription.id}_{timestamp}.pdf"
-            filepath = os.path.join(self.report_dir, filename)
-            
-            # Create PDF document
-            doc = SimpleDocTemplate(filepath, pagesize=A4)
+            key = os.path.join(self.report_dir, filename).replace("\\", "/")
+
+            # Create PDF document into an in-memory buffer (see generate_ecg_report
+            # for why: works uniformly whether bytes end up on disk or in R2)
+            buffer = io.BytesIO()
+            doc = SimpleDocTemplate(buffer, pagesize=A4)
             story = []
             
             # Title
@@ -579,11 +589,13 @@ class PDFService:
             """.format(doctor.full_name)
             
             story.append(Paragraph(signature_text, self.body_style))
-            
+
             # Build PDF
             doc.build(story)
-            
-            return filepath
-            
+
+            self.storage.save_bytes(buffer.getvalue(), key)
+
+            return key
+
         except Exception as e:
             raise Exception(f"Error generating prescription PDF: {str(e)}")

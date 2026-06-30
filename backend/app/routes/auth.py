@@ -7,7 +7,6 @@ from fastapi import APIRouter, Depends, HTTPException, status, File, UploadFile
 from fastapi.security import HTTPBearer, OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 from datetime import timedelta, datetime
-import shutil
 import os
 import logging
 from typing import Optional
@@ -140,13 +139,10 @@ async def upload_doctor_credentials(
             detail="Invalid file type. Only PDF and image files are allowed"
         )
     
-    credentials_dir = "credentials"
-    os.makedirs(credentials_dir, exist_ok=True)
-    
-    file_path = os.path.join(credentials_dir, f"doctor_{user.id}_{file.filename}")
-    with open(file_path, "wb") as buffer:
-        shutil.copyfileobj(file.file, buffer)
-    
+    file_path = f"credentials/doctor_{user.id}_{file.filename}"
+    from app.services.storage_service import get_storage
+    get_storage().save(file.file, file_path)
+
     user.credentials_path = file_path
     db.commit()
     
@@ -378,16 +374,16 @@ async def upload_avatar(
             detail=f"File size exceeds maximum limit of {max_file_size // (1024*1024)}MB"
         )
 
-    upload_dir = "uploads/profile_pictures"
-    os.makedirs(upload_dir, exist_ok=True)
-
     import uuid
+    from app.services.storage_service import get_storage
+    storage = get_storage()
+
+    upload_dir = "uploads/profile_pictures"
     unique_filename = f"{current_user.id}_{uuid.uuid4().hex[:8]}{file_ext}"
-    file_path = os.path.join(upload_dir, unique_filename)
+    file_path = f"{upload_dir}/{unique_filename}"
 
     try:
-        with open(file_path, "wb") as buffer:
-            shutil.copyfileobj(file.file, buffer)
+        storage.save(file.file, file_path)
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -395,9 +391,9 @@ async def upload_avatar(
         )
 
     # Remove the previous avatar file, if any
-    if current_user.profile_picture_path and os.path.exists(current_user.profile_picture_path):
+    if current_user.profile_picture_path and storage.exists(current_user.profile_picture_path):
         try:
-            os.remove(current_user.profile_picture_path)
+            storage.delete(current_user.profile_picture_path)
         except Exception:
             pass
 

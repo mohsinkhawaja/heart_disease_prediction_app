@@ -2,7 +2,6 @@
 Doctor Document Service for handling credential uploads and verification
 """
 import os
-import shutil
 from typing import List, Optional, Tuple
 from datetime import datetime
 from fastapi import UploadFile, HTTPException, status
@@ -12,10 +11,11 @@ from sqlalchemy import and_, func
 from app.models.user import User
 from app.models.doctor_document import DoctorDocument
 from app.schemas.doctor_document import (
-    DoctorDocumentCreate, 
+    DoctorDocumentCreate,
     DoctorDocumentUpdate,
     DoctorVerificationRequest
 )
+from app.services.storage_service import get_storage
 
 class DoctorDocumentService:
     def __init__(self, db: Session):
@@ -23,9 +23,10 @@ class DoctorDocumentService:
         self.upload_dir = "uploads/doctor_documents"
         self.allowed_extensions = {'.pdf', '.jpg', '.jpeg', '.png', '.doc', '.docx'}
         self.max_file_size = 10 * 1024 * 1024  # 10MB
-        
-        # Ensure upload directory exists
-        os.makedirs(self.upload_dir, exist_ok=True)
+        self.storage = get_storage()
+
+        if self.storage.backend == "local":
+            os.makedirs(self.upload_dir, exist_ok=True)
 
     def _validate_file(self, file: UploadFile) -> Tuple[bool, str]:
         """Validate uploaded file"""
@@ -41,11 +42,11 @@ class DoctorDocumentService:
         return True, "Valid file"
 
     def _generate_file_path(self, doctor_id: int, filename: str, doc_type: str) -> str:
-        """Generate unique file path for document"""
+        """Generate unique storage key for document"""
         import uuid
         file_ext = os.path.splitext(filename)[1]
         unique_filename = f"{doctor_id}_{doc_type}_{uuid.uuid4().hex[:8]}{file_ext}"
-        return os.path.join(self.upload_dir, unique_filename)
+        return f"{self.upload_dir}/{unique_filename}"
 
     async def upload_document(
         self, 
@@ -83,12 +84,11 @@ class DoctorDocumentService:
                 )
             ).update({"is_primary": False})
 
-        # Generate file path and save file
+        # Generate storage key and save file (local disk or R2)
         file_path = self._generate_file_path(doctor_id, file.filename or "document", document_type)
-        
+
         try:
-            with open(file_path, "wb") as buffer:
-                shutil.copyfileobj(file.file, buffer)
+            self.storage.save(file.file, file_path)
         except Exception as e:
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -212,8 +212,8 @@ class DoctorDocumentService:
 
         # Delete physical file
         try:
-            if os.path.exists(document.file_path):
-                os.remove(document.file_path)
+            if self.storage.exists(document.file_path):
+                self.storage.delete(document.file_path)
         except Exception as e:
             print(f"Warning: Could not delete file {document.file_path}: {e}")
 
