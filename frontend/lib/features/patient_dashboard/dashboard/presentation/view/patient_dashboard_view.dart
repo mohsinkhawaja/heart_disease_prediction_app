@@ -132,31 +132,16 @@ class PatientDashboardView extends GetView<PatientDashboardViewModel> {
     return Obx(() {
       final stats = controller.dashboardStats.value;
 
-      return Row(
-        children: [
-          Expanded(
-            child: DashboardCard(
-              title: 'ECG Records',
-              value: stats?.ecgRecords.total.toString() ?? '0',
-              subtitle:
-                  '${stats?.ecgRecords.pendingReview ?? 0} pending review',
-              icon: Icons.favorite_outline,
-              color: AppColors.heartRate,
-              onTap: controller.navigateToECGHistory,
-            ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: DashboardCard(
-              title: 'Consultations',
-              value: stats?.consultations.doctorsConsulted.toString() ?? '0',
-              subtitle: 'Doctors consulted',
-              icon: Icons.medical_services_outlined,
-              color: AppColors.doctor,
-              onTap: controller.navigateToConsultations,
-            ),
-          ),
-        ],
+      return SizedBox(
+        width: double.infinity,
+        child: DashboardCard(
+          title: 'ECG Records',
+          value: stats?.ecgRecords.total.toString() ?? '0',
+          subtitle: '${stats?.ecgRecords.pendingReview ?? 0} pending review',
+          icon: Icons.list_alt,
+          color: AppColors.heartRate,
+          onTap: controller.navigateToECGHistory,
+        ),
       );
     });
   }
@@ -183,30 +168,6 @@ class PatientDashboardView extends GetView<PatientDashboardViewModel> {
                 icon: Icons.add_a_photo,
                 color: AppColors.heartRate,
                 onTap: controller.navigateToECGUpload,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: QuickActionCard(
-                title: 'Find Doctors',
-                subtitle: 'Consult specialists',
-                icon: Icons.search,
-                color: AppColors.doctor,
-                onTap: controller.navigateToFindDoctors,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: QuickActionCard(
-                title: 'View Reports',
-                subtitle: 'Download reports',
-                icon: Icons.description,
-                color: AppColors.info,
-                onTap: controller.navigateToReports,
               ),
             ),
             const SizedBox(width: 12),
@@ -306,7 +267,7 @@ class PatientDashboardView extends GetView<PatientDashboardViewModel> {
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: recentActivities.length,
-              separatorBuilder: (context, index) => const SizedBox(height: 12),
+              separatorBuilder: (context, index) => const SizedBox(height: 20),
               itemBuilder: (context, index) {
                 final activity = recentActivities[index];
                 return RecentActivityCard(

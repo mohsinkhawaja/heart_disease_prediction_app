@@ -21,6 +21,7 @@ abstract class AppRoutes {
   static const String consultationHistory = '/consultation-history';
   static const String submitComplaint = '/submit-complaint';
   static const String provideFeedback = '/provide-feedback';
+  static const String findDoctors = '/find-doctors';
 
   // Doctor routes
   static const String doctorDashboard = '/doctor-dashboard';
@@ -46,6 +47,7 @@ abstract class AppRoutes {
   static const String feedbackManagement = '/admin-feedback-management';
   static const String settings = '/admin-settings';
   static const String dataBackup = '/admin-data-backup';
+  static const String ecgReportsManagement = '/admin-ecg-reports';
   // Common routes
 
   static const String help = '/help';
@@ -53,4 +55,14 @@ abstract class AppRoutes {
   static const String termsOfService = '/terms-of-service';
   static const String privacyPolicy = '/privacy-policy';
   static const String notifications = '/notifications';
+
+  // Heart Rate Monitor
+  static const String heartRateMonitor = '/heart-rate-monitor';
+  static const String heartRateHistory = '/heart-rate-history';
+
+  // Emergency SOS
+  static const String emergencySos = '/emergency-sos';
+
+  // Symptom Checker
+  static const String symptomChecker = '/symptom-checker';
 }

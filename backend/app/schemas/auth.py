@@ -129,7 +129,14 @@ class UserResponse(UserBase):
     years_experience: Optional[int] = None
     rating: Optional[float] = None
     total_ratings: Optional[int] = None
-    
+
+    # Profile & preferences
+    profile_picture_url: Optional[str] = None
+    google_id: Optional[str] = None
+    notifications_enabled: bool = True
+    email_notifications_enabled: bool = True
+    profile_visibility: str = "standard"
+
     class Config:
         from_attributes = True
 
@@ -186,6 +193,21 @@ class UserUpdateRequest(BaseModel):
     years_experience: Optional[int] = None
     education: Optional[str] = None
     consultation_fee: Optional[float] = None
+
+class GoogleLinkRequest(BaseModel):
+    """Payload to link/verify a Google account against the currently authenticated user."""
+    id_token: str
+
+class PreferencesUpdateRequest(BaseModel):
+    notifications_enabled: Optional[bool] = None
+    email_notifications_enabled: Optional[bool] = None
+    profile_visibility: Optional[str] = None
+
+    @validator('profile_visibility')
+    def validate_visibility(cls, v):
+        if v is not None and v not in ('standard', 'private'):
+            raise ValueError('profile_visibility must be "standard" or "private"')
+        return v
 
 class GoogleAuthRequest(BaseModel):
     """Payload for Google OAuth token exchange.

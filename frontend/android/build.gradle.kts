@@ -1,5 +1,6 @@
 buildscript {
-    val kotlin_version = "2.1.0"
+    // Corrected: Use double quotes for Kotlin version string
+    val kotlin_version = "2.1.0"  // Update Kotlin version to a compatible one
 
     repositories {
         google()
@@ -9,9 +10,10 @@ buildscript {
     dependencies {
         classpath("com.android.tools.build:gradle:8.9.1")
         classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version")
+    
     }
-}
 
+}
 
 allprojects {
     repositories {

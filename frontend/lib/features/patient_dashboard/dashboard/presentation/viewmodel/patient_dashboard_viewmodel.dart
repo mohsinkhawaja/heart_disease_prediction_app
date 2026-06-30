@@ -150,10 +150,10 @@ class PatientDashboardViewModel extends GetxController {
   void navigateToECGUpload() => Get.toNamed(AppRoutes.ecgUpload);
   void navigateToECGHistory() => Get.toNamed(AppRoutes.consultationHistory);
   void navigateToConsultations() => Get.toNamed(AppRoutes.consultationHistory);
-  void navigateToFindDoctors() => Get.toNamed('/find-doctors');
-  void navigateToReports() => Get.toNamed('/patient-reports');
+  void navigateToFindDoctors() => Get.toNamed(AppRoutes.findDoctors);
+  void navigateToReports() => Get.toNamed(AppRoutes.consultationHistory);
   void navigateToECGDetails(int recordId) =>
-      Get.toNamed('/ecg-details/$recordId');
+      Get.toNamed(AppRoutes.ecgResults, arguments: {'recordId': recordId});
   void navigateToSubmitComplaint() => Get.toNamed(AppRoutes.submitComplaint);
   void navigateToProvideFeedback() => Get.toNamed(AppRoutes.provideFeedback);
 

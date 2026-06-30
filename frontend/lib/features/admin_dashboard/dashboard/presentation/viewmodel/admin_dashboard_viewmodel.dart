@@ -461,7 +461,9 @@ class AdminDashboardViewModel extends GetxController {
   }
 
   void viewAllActivities() {
-    Get.toNamed('/admin-activity-log');
+    // No dedicated activity-log screen exists; System Reports is the closest
+    // existing overview of admin-relevant activity.
+    Get.toNamed(AppRoutes.systemReports);
   }
 
   void navigateToPatientManagement() => Get.toNamed(AppRoutes.userManagement);
@@ -469,7 +471,7 @@ class AdminDashboardViewModel extends GetxController {
   void navigateToPendingApprovals() => Get.toNamed(AppRoutes.doctorApproval);
   void navigateToReportsManagement() {
     // Total Reports = ECG Reports, not System Reports
-    Get.toNamed('/admin-ecg-reports');
+    Get.toNamed(AppRoutes.ecgReportsManagement);
   }
 
   void navigateToDoctorApprovals() => Get.toNamed(AppRoutes.doctorApproval);

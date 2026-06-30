@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:frontend/core/constants/app_colors.dart';
 import 'package:frontend/core/constants/app_fonts.dart';
 import 'package:frontend/core/services/auth_service.dart';
+import 'package:frontend/routes/app_routes.dart';
 import 'package:get/get.dart';
 
 class CustomBottomNavigationBar extends StatelessWidget {
@@ -224,56 +225,56 @@ class RoleBasedBottomNavController extends GetxController {
   void _navigatePatientPage(int index) {
     switch (index) {
       case 0:
-        Get.offAllNamed('/patient-dashboard');
+        Get.offAllNamed(AppRoutes.patientDashboard);
         break;
       case 1:
-        Get.toNamed('/ecg-upload');
+        Get.toNamed(AppRoutes.ecgUpload);
         break;
       case 2:
-        Get.toNamed('/consultation-history');
+        Get.toNamed(AppRoutes.consultationHistory);
         break;
       case 3:
-        Get.toNamed('/patient-profile');
+        Get.toNamed(AppRoutes.patientProfile);
         break;
     }
   }
-  
+
   void _navigateDoctorPage(int index) {
     switch (index) {
       case 0:
-        Get.offAllNamed('/doctor-dashboard');
+        Get.offAllNamed(AppRoutes.doctorDashboard);
         break;
       case 1:
-        Get.toNamed('/doctor-patients');
+        Get.toNamed(AppRoutes.patientList);
         break;
       case 2:
-        Get.toNamed('/pending-reviews');
+        Get.toNamed(AppRoutes.pendingReviews);
         break;
       case 3:
-        Get.toNamed('/doctor-prescriptions');
+        Get.toNamed(AppRoutes.doctorPrescriptions);
         break;
       case 4:
-        Get.toNamed('/doctor-profile');
+        Get.toNamed(AppRoutes.doctorProfile);
         break;
     }
   }
-  
+
   void _navigateAdminPage(int index) {
     switch (index) {
       case 0:
-        Get.offAllNamed('/admin-dashboard');
+        Get.offAllNamed(AppRoutes.adminDashboard);
         break;
       case 1:
-        Get.toNamed('/admin-users');
+        Get.toNamed(AppRoutes.userManagement);
         break;
       case 2:
-        Get.toNamed('/doctor-approvals');
+        Get.toNamed(AppRoutes.doctorApproval);
         break;
       case 3:
-        Get.toNamed('/admin-reports');
+        Get.toNamed(AppRoutes.systemReports);
         break;
       case 4:
-        Get.toNamed('/admin-settings');
+        Get.toNamed(AppRoutes.settings);
         break;
     }
   }

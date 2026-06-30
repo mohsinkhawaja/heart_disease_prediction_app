@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:frontend/core/services/api_service.dart';
 import 'package:frontend/core/services/audio_service.dart';
 import 'package:frontend/core/services/logger_service.dart';
 import 'package:frontend/core/models/enhanced_result.dart';
+import 'package:frontend/routes/app_routes.dart';
 
 class EnhancedResultsViewModel extends GetxController {
   final ApiService _apiService = Get.find<ApiService>();
@@ -268,17 +270,17 @@ class EnhancedResultsViewModel extends GetxController {
     }
   }
 
-  void shareResults() {
-    // Implement sharing functionality
-    Get.snackbar(
-      'Share',
-      'Sharing functionality will be available soon',
-      snackPosition: SnackPosition.BOTTOM,
-    );
+  Future<void> shareResults() async {
+    final summary = StringBuffer('ECG Analysis Result\n');
+    summary.writeln('Prediction: ${prediction.value}');
+    summary.writeln('Confidence: ${(confidence.value * 100).toStringAsFixed(1)}%');
+    if (isUrgent.value) summary.writeln('Flagged as urgent');
+    summary.writeln('Date: ${analysisDate.value}');
+    await SharePlus.instance.share(ShareParams(text: summary.toString()));
   }
 
   void viewHistory() {
-    Get.toNamed('/consultation-history');
+    Get.toNamed(AppRoutes.consultationHistory);
   }
 
   Future<void> playAudio() async {
@@ -297,19 +299,29 @@ class EnhancedResultsViewModel extends GetxController {
     }
   }
 
-  void consultDoctor() {
-    Get.toNamed(
-      '/doctor-consultation',
-      arguments: {
-        'recordId': recordId,
-        'analysisType': analysisType.value,
-        'isUrgent': isUrgent.value,
-      },
-    );
+  Future<void> consultDoctor() async {
+    try {
+      isLoading.value = true;
+      final response = await _apiService.requestDoctorConsultation(
+        recordId: recordId,
+      );
+      Get.snackbar(
+        response['doctor_notified'] == true ? 'Success' : 'Info',
+        response['message'] ?? 'Consultation request sent',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+    } catch (e) {
+      Get.snackbar(
+        'Error',
+        'Failed to request consultation',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+    } finally {
+      isLoading.value = false;
+    }
   }
 
   void contactDoctor() {
-    // Implement emergency contact functionality
     Get.dialog(
       AlertDialog(
         title: const Text('Emergency Contact'),
@@ -321,14 +333,14 @@ class EnhancedResultsViewModel extends GetxController {
           TextButton(
             onPressed: () {
               Get.back();
-              // Implement doctor contact
+              consultDoctor();
             },
             child: const Text('Contact Doctor'),
           ),
           ElevatedButton(
             onPressed: () {
               Get.back();
-              // Implement emergency services contact
+              Get.toNamed(AppRoutes.emergencySos);
             },
             style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
             child: const Text('Emergency Services'),

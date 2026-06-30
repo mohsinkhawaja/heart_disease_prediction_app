@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from datetime import timedelta, datetime
 import shutil
 import os
+import logging
 from typing import Optional
 
 from app.core.database import get_db
@@ -20,13 +21,17 @@ from app.core.config import settings
 from app.core.deps import get_current_user, get_current_active_user
 from app.models.user import User
 from app.schemas.auth import (
-    UserCreate, PatientCreate, DoctorCreate, UserLogin, 
+    UserCreate, PatientCreate, DoctorCreate, UserLogin,
     UserResponse, PatientResponse, DoctorResponse, AdminResponse,
     TokenResponse, RefreshTokenRequest,
     PasswordResetRequest, PasswordResetConfirm, OTPVerificationRequest,
-    ChangePasswordRequest, UserUpdateRequest, AdminCreate, GoogleAuthRequest
+    ChangePasswordRequest, UserUpdateRequest, AdminCreate, GoogleAuthRequest,
+    GoogleLinkRequest, PreferencesUpdateRequest
 )
-from app.services.auth_service import AuthService as DBAuthService 
+from app.services.auth_service import AuthService as DBAuthService
+from app.core.email import send_otp_email
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 security = HTTPBearer()
@@ -336,6 +341,72 @@ async def logout_user(
     """Logout user (client should discard tokens)"""
     return {"message": "Logged out successfully"}
 
+@router.put("/me/preferences", response_model=UserResponse)
+async def update_preferences(
+    prefs: PreferencesUpdateRequest,
+    current_user: User = Depends(get_current_active_user),
+    db: Session = Depends(get_db)
+):
+    """Update notification and privacy preferences for the current user"""
+    for field, value in prefs.dict(exclude_unset=True).items():
+        setattr(current_user, field, value)
+
+    db.commit()
+    db.refresh(current_user)
+
+    return current_user
+
+@router.post("/me/avatar", response_model=UserResponse)
+async def upload_avatar(
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_active_user),
+    db: Session = Depends(get_db)
+):
+    """Upload/replace the current user's profile picture"""
+    allowed_extensions = {'.jpg', '.jpeg', '.png'}
+    max_file_size = 5 * 1024 * 1024  # 5MB
+
+    file_ext = os.path.splitext(file.filename or "")[1].lower()
+    if file_ext not in allowed_extensions:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"File type {file_ext} not allowed. Allowed types: {', '.join(allowed_extensions)}"
+        )
+    if file.size and file.size > max_file_size:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"File size exceeds maximum limit of {max_file_size // (1024*1024)}MB"
+        )
+
+    upload_dir = "uploads/profile_pictures"
+    os.makedirs(upload_dir, exist_ok=True)
+
+    import uuid
+    unique_filename = f"{current_user.id}_{uuid.uuid4().hex[:8]}{file_ext}"
+    file_path = os.path.join(upload_dir, unique_filename)
+
+    try:
+        with open(file_path, "wb") as buffer:
+            shutil.copyfileobj(file.file, buffer)
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to save file: {str(e)}"
+        )
+
+    # Remove the previous avatar file, if any
+    if current_user.profile_picture_path and os.path.exists(current_user.profile_picture_path):
+        try:
+            os.remove(current_user.profile_picture_path)
+        except Exception:
+            pass
+
+    current_user.profile_picture_path = file_path
+    db.commit()
+    db.refresh(current_user)
+
+    return current_user
+
 @router.post("/google", response_model=TokenResponse)
 async def google_oauth_login(
     payload: GoogleAuthRequest,
@@ -386,14 +457,11 @@ async def google_oauth_signin(
     """
     return await _google_oauth_internal(payload, db, allow_create=False, allow_signin=True)
 
-async def _google_oauth_internal(
-    payload: GoogleAuthRequest,
-    db: Session,
-    allow_create: bool = True,
-    allow_signin: bool = True
-):
-    """Internal Google OAuth logic shared by all Google auth endpoints."""
-    id_token = payload.id_token
+def _verify_google_id_token(id_token: str) -> tuple[str, Optional[str]]:
+    """Verify a Google ID token and return (email, name). Raises HTTPException on failure.
+
+    Shared by sign-in/register and the account link endpoint.
+    """
     if not id_token:
         raise HTTPException(status_code=400, detail="Missing id_token")
 
@@ -411,7 +479,7 @@ async def _google_oauth_internal(
         google_name = claims.get('name') or claims.get('given_name')
         if not google_email:
             raise ValueError('Email claim missing')
-    except Exception as e:
+    except Exception:
         # Fallback: decode parts for logging only (DO NOT trust without signature verification)
         try:
             import base64, json as _json
@@ -426,8 +494,64 @@ async def _google_oauth_internal(
         if not google_email:
             raise HTTPException(status_code=401, detail="Invalid Google ID token")
 
-    # Check if user exists
-    user = db.query(User).filter(User.email == google_email).first()
+    return google_email, google_name
+
+
+@router.post("/google/link", response_model=UserResponse)
+async def link_google_account(
+    payload: GoogleLinkRequest,
+    current_user: User = Depends(get_current_active_user),
+    db: Session = Depends(get_db)
+):
+    """Link a Google account to the currently authenticated user."""
+    google_email, _ = _verify_google_id_token(payload.id_token)
+
+    existing = db.query(User).filter(User.email == google_email, User.id != current_user.id).first()
+    if existing:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This Google account is associated with a different HeartCare account"
+        )
+
+    current_user.google_id = google_email
+    db.commit()
+    db.refresh(current_user)
+
+    return current_user
+
+
+@router.post("/google/unlink", response_model=UserResponse)
+async def unlink_google_account(
+    current_user: User = Depends(get_current_active_user),
+    db: Session = Depends(get_db)
+):
+    """Unlink the Google account from the currently authenticated user."""
+    if not current_user.password_hash:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Set a password before unlinking your Google account, otherwise you won't be able to sign in"
+        )
+
+    current_user.google_id = None
+    db.commit()
+    db.refresh(current_user)
+
+    return current_user
+
+
+async def _google_oauth_internal(
+    payload: GoogleAuthRequest,
+    db: Session,
+    allow_create: bool = True,
+    allow_signin: bool = True
+):
+    """Internal Google OAuth logic shared by all Google auth endpoints."""
+    google_email, google_name = _verify_google_id_token(payload.id_token)
+
+    # Check if user exists (by linked google_id first, then by email)
+    user = db.query(User).filter(User.google_id == google_email).first()
+    if not user:
+        user = db.query(User).filter(User.email == google_email).first()
     
     if user and not allow_signin:
         # User exists but we're in register-only mode
@@ -453,7 +577,8 @@ async def _google_oauth_internal(
             user_type=user_type,
             is_active=True,
             is_verified=True,
-            is_approved=(user_type == "patient")  # doctors still require manual approval
+            is_approved=(user_type == "patient"),  # doctors still require manual approval
+            google_id=google_email,
         )
         if user_type == 'doctor':
             user.specialization = payload.specialization
@@ -508,8 +633,10 @@ async def send_otp_for_password_reset(
 
     otp_code = generate_otp(6)
     DBAuthService.store_otp(db, user, otp_code)
-    
-    print(f"DEBUG: OTP for {user.email} is {otp_code}")
+
+    email_sent = await send_otp_email(user.email, user.full_name, otp_code)
+    if not email_sent:
+        logger.warning(f"OTP email could not be delivered to {user.email}; OTP generated but not sent.")
 
     return {"message": "OTP sent successfully"}
 

@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:image_picker/image_picker.dart';
-import 'package:frontend/core/services/logger_service.dart';
 
 import '../../../../../core/constants/app_strings.dart';
 import '../../../../../core/models/user.dart';
@@ -67,14 +65,9 @@ class PatientHomeViewModel extends GetxController {
     Get.toNamed(AppRoutes.patientDashboard);
   }
 
-  /// Opens the camera for ECG upload
-  void openCamera() {
+  /// Navigates to the ECG upload screen
+  void navigateToEcgUpload() {
     Get.toNamed(AppRoutes.ecgUpload);
-  }
-
-  /// Opens the gallery for ECG upload
-  void openGallery() {
-    _pickImageFromGallery();
   }
 
   /// Show a confirmation dialog for logging out
@@ -100,31 +93,6 @@ class PatientHomeViewModel extends GetxController {
         ],
       ),
     );
-  }
-
-  Future<void> _pickImageFromGallery() async {
-    try {
-      final picker = ImagePicker();
-      final image = await picker.pickImage(source: ImageSource.gallery);
-      if (image == null) return;
-      Get.find<LoggerService>().d(
-        'Selected image: ${image.path}',
-        tag: 'PatientHome',
-      );
-      // Navigate to upload screen with selected file path
-      Get.toNamed(AppRoutes.ecgUpload, arguments: {'filePath': image.path});
-      Get.snackbar(
-        AppStrings.success,
-        'Image selected. Proceed to upload.',
-        snackPosition: SnackPosition.BOTTOM,
-      );
-    } catch (e) {
-      Get.snackbar(
-        AppStrings.error,
-        'Failed to pick image',
-        snackPosition: SnackPosition.BOTTOM,
-      );
-    }
   }
 
   void showNotifications() {

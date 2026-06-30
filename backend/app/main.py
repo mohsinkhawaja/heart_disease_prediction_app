@@ -48,6 +48,7 @@ async def lifespan(app: FastAPI):
     # Create upload directories
     os.makedirs("ecg_images", exist_ok=True)
     os.makedirs("reports", exist_ok=True)
+    os.makedirs("uploads/profile_pictures", exist_ok=True)
     logger.info("Upload directories created")
     
     yield
@@ -102,6 +103,8 @@ app.add_middleware(
 # Mount static files
 app.mount("/static", StaticFiles(directory="ecg_images"), name="static")
 app.mount("/reports", StaticFiles(directory="reports"), name="reports")
+os.makedirs("uploads/profile_pictures", exist_ok=True)
+app.mount("/profile_pictures", StaticFiles(directory="uploads/profile_pictures"), name="profile_pictures")
 
 # Include routers
 app.include_router(auth.router, prefix="/api/auth", tags=["Auth"])
@@ -123,6 +126,9 @@ except Exception:
     pass
 
 app.include_router(doctor_documents.router, prefix="/api/doctor-documents", tags=["Doctor Documents"])
+
+from app.routes.heart_rate import router as heart_rate_router
+app.include_router(heart_rate_router, prefix="/api/heart-rate", tags=["Heart Rate"])
 try:
     app.include_router(doctor_documents.admin_router, prefix="/api/admin/documents", tags=["Admin Documents"])
 except Exception:

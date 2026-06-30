@@ -46,7 +46,10 @@ class OtpVerificationViewModel extends GetxController {
       final success = await _authService.verifyOTP(email, otp);
       if (success) {
         Get.snackbar('Success', 'OTP Verified Successfully!');
-        Get.offNamed(AppRoutes.resetPassword, arguments: {'email': email});
+        Get.offNamed(
+          AppRoutes.resetPassword,
+          arguments: {'email': email, 'otp': otp},
+        );
       }
     } catch (e) {
       Get.snackbar('Error', 'Verification failed. Please try again.');

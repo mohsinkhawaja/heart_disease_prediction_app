@@ -183,12 +183,6 @@ class NotificationViewModel extends GetxController {
           );
         }
         break;
-      case 'doctor_message':
-        Get.toNamed('/doctor-messages');
-        break;
-      case 'appointment':
-        Get.toNamed('/appointments');
-        break;
       case 'system':
         // Handle system notifications
         break;

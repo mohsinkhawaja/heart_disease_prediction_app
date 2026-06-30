@@ -1,5 +1,6 @@
 # app/models/user.py
 
+import os
 from sqlalchemy import Column, Integer, String, Boolean, DateTime, Float, Text
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
@@ -40,7 +41,16 @@ class User(Base):
     verified_by = Column(Integer, nullable=True)  # Admin user ID who verified
     verified_at = Column(DateTime, nullable=True)  # When verification was completed
     rejection_reason = Column(Text, nullable=True)  # Reason for rejection if applicable
-    
+
+    # Profile & account linking
+    profile_picture_path = Column(String(500), nullable=True)  # Path to uploaded avatar
+    google_id = Column(String(255), nullable=True, unique=True)  # Set when a Google account is linked
+
+    # Notification / privacy preferences
+    notifications_enabled = Column(Boolean, default=True, nullable=False)
+    email_notifications_enabled = Column(Boolean, default=True, nullable=False)
+    profile_visibility = Column(String(20), default="standard", nullable=False)  # standard | private
+
     # Relationships
     documents = relationship("DoctorDocument", foreign_keys="[DoctorDocument.doctor_id]", back_populates="doctor")
     consultation_fee = Column(Float, nullable=True)
@@ -90,6 +100,13 @@ class User(Base):
         if self.is_doctor and self.specialization:
             return f"Dr. {self.full_name} ({self.specialization})"
         return self.full_name
+
+    @property
+    def profile_picture_url(self):
+        """Public URL for the uploaded avatar, served via the /profile_pictures static mount"""
+        if not self.profile_picture_path:
+            return None
+        return f"/profile_pictures/{os.path.basename(self.profile_picture_path)}"
     
     def update_rating(self, new_rating: float):
         """Update doctor's rating"""

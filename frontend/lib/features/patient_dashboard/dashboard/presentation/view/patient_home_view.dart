@@ -5,6 +5,7 @@ import 'package:frontend/core/constants/app_strings.dart';
 import 'package:frontend/core/shared_widgets/custom_appbar.dart';
 import 'package:frontend/core/shared_widgets/loading_overlay.dart';
 import 'package:frontend/features/patient_dashboard/dashboard/presentation/viewmodel/patient_home_viewmodel.dart';
+import 'package:frontend/routes/app_routes.dart';
 import 'package:get/get.dart';
 import 'package:frontend/core/shared_widgets/bottom_navigation_bar.dart';
 
@@ -58,53 +59,100 @@ class PatientHomeView extends GetView<PatientHomeViewModel> {
                 const SizedBox(height: 32),
 
                 // Action buttons for camera and gallery
-                Row(
-                  children: [
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        onPressed: controller.openCamera,
-                        icon: const Icon(Icons.camera_alt_outlined),
-                        label: const Text('Take a photo'),
-                        style: ElevatedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          backgroundColor: AppColors.patient,
-                          foregroundColor: AppColors.buttonText,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
+                // Emergency SOS — always visible at top
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: () => Get.toNamed(AppRoutes.emergencySos),
+                    icon: const Icon(Icons.sos, color: AppColors.error),
+                    label: Text(
+                      'emergency_sos'.tr,
+                      style: AppFonts.labelLarge.copyWith(
+                        color: AppColors.error,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        onPressed: controller.openGallery,
-                        icon: const Icon(Icons.photo_library_outlined),
-                        label: const Text('Upload from gallery'),
-                        style: ElevatedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          backgroundColor: AppColors.surfaceVariant,
-                          foregroundColor: AppColors.textPrimary,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      side: const BorderSide(color: AppColors.error, width: 2),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                  ],
+                  ),
+                ),
+
+                const SizedBox(height: 12),
+
+                // Symptom Checker
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: () => Get.toNamed(AppRoutes.symptomChecker),
+                    icon: const Icon(Icons.checklist_outlined),
+                    label: Text('symptom_checker'.tr),
+                    style: ElevatedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      backgroundColor: AppColors.info,
+                      foregroundColor: Colors.white,
+                      elevation: 2,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      textStyle: AppFonts.titleMedium.copyWith(fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 12),
+
+                // Heart Rate Monitor
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: () => Get.toNamed(AppRoutes.heartRateMonitor),
+                    icon: const Icon(Icons.favorite_outlined),
+                    label: Text('check_heart_rate'.tr),
+                    style: ElevatedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      backgroundColor: AppColors.secondary,
+                      foregroundColor: Colors.white,
+                      elevation: 2,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      textStyle: AppFonts.titleMedium.copyWith(fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 12),
+
+                // ECG Upload
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: controller.navigateToEcgUpload,
+                    icon: const Icon(Icons.monitor_heart_outlined),
+                    label: Text('upload_ecg'.tr),
+                    style: ElevatedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      backgroundColor: AppColors.patient,
+                      foregroundColor: AppColors.buttonText,
+                      elevation: 2,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      textStyle: AppFonts.titleMedium.copyWith(fontWeight: FontWeight.bold),
+                    ),
+                  ),
                 ),
               ],
             ),
           ),
         ),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: controller.openCamera,
-        backgroundColor: AppColors.patient,
-        shape: const CircleBorder(),
-        child: const Icon(Icons.camera_alt_outlined, color: Colors.white),
-      ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+
       bottomNavigationBar: CustomBottomNavigationBar.patient(
         currentIndex: controller.currentTabIndex.value,
         onTap: controller.onTabChanged,

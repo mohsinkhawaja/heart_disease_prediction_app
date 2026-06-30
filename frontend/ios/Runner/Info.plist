@@ -45,5 +45,17 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>HeartCare needs camera access to capture ECG images for analysis.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>HeartCare needs photo library access to select ECG images for analysis.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>HeartCare needs permission to save ECG reports to your photo library.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>HeartCare needs microphone access for video consultations.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>HeartCare uses your location to share with emergency services during an SOS alert.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>HeartCare uses your location to share with emergency services during an SOS alert.</string>
 </dict>
 </plist>

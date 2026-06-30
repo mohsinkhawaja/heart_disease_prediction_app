@@ -1,4 +1,22 @@
-import 'package:flutter/material.dart';
+import 'package:frontend/features/admin_dashboard/admin_profile/admin_profile_view.dart';
+import 'package:frontend/features/admin_dashboard/data_backup/data_backup_view.dart';
+import 'package:frontend/features/admin_dashboard/ecg_reports/ecg_reports_view.dart';
+import 'package:frontend/features/admin_dashboard/system_reports/system_reports_view.dart';
+import 'package:frontend/features/auth/auth_common_features/bindings/otp_verification_binding.dart';
+import 'package:frontend/features/auth/auth_common_features/bindings/reset_password_binding.dart';
+import 'package:frontend/features/auth/auth_common_features/view/otp_verification_view.dart';
+import 'package:frontend/features/auth/auth_common_features/view/reset_password_view.dart';
+import 'package:frontend/features/auth/doctor_auth/presentation/view/doctor_pending_view.dart';
+import 'package:frontend/features/common/about_view.dart';
+import 'package:frontend/features/common/help_view.dart';
+import 'package:frontend/features/common/privacy_policy_view.dart';
+import 'package:frontend/features/common/settings_view.dart';
+import 'package:frontend/features/common/terms_of_service_view.dart';
+import 'package:frontend/features/emergency_sos/presentation/view/emergency_sos_view.dart';
+import 'package:frontend/features/heart_rate_monitor/presentation/bindings/heart_rate_binding.dart';
+import 'package:frontend/features/heart_rate_monitor/presentation/view/heart_rate_history_view.dart';
+import 'package:frontend/features/heart_rate_monitor/presentation/view/heart_rate_monitor_view.dart';
+import 'package:frontend/features/symptom_checker/presentation/view/symptom_checker_view.dart';
 import 'package:frontend/features/doctor_dashboard/document_upload/view/doctor_document_view.dart';
 import 'package:frontend/features/doctor_dashboard/dashboard/presentation/view/doctor_dashboard_view.dart';
 import 'package:frontend/features/doctor_dashboard/dashboard/presentation/bindings/doctor_dashboard_binding.dart';
@@ -75,6 +93,8 @@ import '../features/patient_dashboard/submit_complaint/presentation/view/submit_
 import '../features/patient_dashboard/submit_complaint/presentation/bindings/submit_complaint_binding.dart';
 import '../features/patient_dashboard/provide_feedback/presentation/view/provide_feedback_view.dart';
 import '../features/patient_dashboard/provide_feedback/presentation/bindings/provide_feedback_binding.dart';
+import '../features/patient_dashboard/find_doctors/presentation/view/find_doctors_view.dart';
+import '../features/patient_dashboard/find_doctors/presentation/bindings/find_doctors_binding.dart';
 
 import 'app_routes.dart';
 
@@ -193,6 +213,11 @@ class AppPages {
       page: () => const ProvideFeedbackView(),
       binding: ProvideFeedbackBinding(),
     ),
+    GetPage(
+      name: AppRoutes.findDoctors,
+      page: () => const FindDoctorsView(),
+      binding: FindDoctorsBinding(),
+    ),
 
     // Doctor Dashboard
     GetPage(
@@ -272,31 +297,73 @@ class AppPages {
       page: () => const FeedbackManagementView(),
       binding: FeedbackManagementBinding(),
     ),
-    // System Reports and Settings - Placeholder views for now
+    // System Reports
     GetPage(
       name: AppRoutes.systemReports,
-      page:
-          () => const Scaffold(
-            body: Center(child: Text('System Reports - Coming Soon')),
-          ),
+      page: () => const SystemReportsView(),
     ),
+    // Settings
     GetPage(
       name: AppRoutes.settings,
-      page:
-          () => const Scaffold(
-            body: Center(child: Text('Settings - Coming Soon')),
-          ),
+      page: () => const SettingsView(),
     ),
-    // ECG Reports Management (different from System Reports)
+    // ECG Reports Management
     GetPage(
-      name: '/admin-ecg-reports',
-      page:
-          () => Scaffold(
-            appBar: AppBar(title: const Text('ECG Reports Management')),
-            body: const Center(
-              child: Text('ECG Reports Management - Coming Soon'),
-            ),
-          ),
+      name: AppRoutes.ecgReportsManagement,
+      page: () => const EcgReportsManagementView(),
     ),
+    // Admin Profile
+    GetPage(
+      name: AppRoutes.adminProfile,
+      page: () => const AdminProfileView(),
+    ),
+    // Admin Data Backup
+    GetPage(
+      name: AppRoutes.dataBackup,
+      page: () => const DataBackupView(),
+    ),
+    // OTP Verification
+    GetPage(
+      name: AppRoutes.otpVerification,
+      page: () => const OtpVerificationView(),
+      binding: OtpVerificationBinding(),
+    ),
+    // Reset Password
+    GetPage(
+      name: AppRoutes.resetPassword,
+      page: () => const ResetPasswordView(),
+      binding: ResetPasswordBinding(),
+    ),
+    // Doctor Pending Approval
+    GetPage(
+      name: AppRoutes.doctorPending,
+      page: () => const DoctorPendingView(),
+    ),
+    // Heart Rate Monitor
+    GetPage(
+      name: AppRoutes.heartRateMonitor,
+      page: () => const HeartRateMonitorView(),
+      binding: HeartRateMonitorBinding(),
+    ),
+    GetPage(
+      name: AppRoutes.heartRateHistory,
+      page: () => const HeartRateHistoryView(),
+      binding: HeartRateHistoryBinding(),
+    ),
+    // Emergency SOS
+    GetPage(
+      name: AppRoutes.emergencySos,
+      page: () => const EmergencySosView(),
+    ),
+    // Symptom Checker
+    GetPage(
+      name: AppRoutes.symptomChecker,
+      page: () => const SymptomCheckerView(),
+    ),
+    // Common / Info pages
+    GetPage(name: AppRoutes.about, page: () => const AboutView()),
+    GetPage(name: AppRoutes.help, page: () => const HelpView()),
+    GetPage(name: AppRoutes.privacyPolicy, page: () => const PrivacyPolicyView()),
+    GetPage(name: AppRoutes.termsOfService, page: () => const TermsOfServiceView()),
   ];
 }

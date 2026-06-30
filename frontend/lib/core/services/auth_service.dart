@@ -1,4 +1,5 @@
 import 'package:get/get.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:frontend/core/models/user.dart';
 import 'package:frontend/core/constants/app_strings.dart';
 import 'package:frontend/core/services/api_service.dart';
@@ -278,6 +279,71 @@ class AuthService extends GetxService {
           AppStrings.profileUpdated,
           snackPosition: SnackPosition.BOTTOM,
         );
+        return true;
+      }
+      return false;
+    } on ApiException catch (e) {
+      Get.snackbar(
+        AppStrings.error,
+        e.message,
+        snackPosition: SnackPosition.BOTTOM,
+      );
+      return false;
+    } catch (e) {
+      Get.snackbar(
+        AppStrings.error,
+        AppStrings.somethingWentWrong,
+        snackPosition: SnackPosition.BOTTOM,
+      );
+      return false;
+    } finally {
+      _isLoading.value = false;
+    }
+  }
+
+  Future<bool> uploadProfilePicture(XFile file) async {
+    try {
+      _isLoading.value = true;
+      final response = await _apiService.uploadProfilePicture(file);
+      if (response['id'] != null) {
+        final user = User.fromJson(response);
+        _currentUser.value = user;
+        await _sessionService.storeUser(user);
+        Get.snackbar(
+          AppStrings.success,
+          'Profile picture updated',
+          snackPosition: SnackPosition.BOTTOM,
+        );
+        return true;
+      }
+      return false;
+    } on ApiException catch (e) {
+      Get.snackbar(
+        AppStrings.error,
+        e.message,
+        snackPosition: SnackPosition.BOTTOM,
+      );
+      return false;
+    } catch (e) {
+      Get.snackbar(
+        AppStrings.error,
+        AppStrings.somethingWentWrong,
+        snackPosition: SnackPosition.BOTTOM,
+      );
+      return false;
+    } finally {
+      _isLoading.value = false;
+    }
+  }
+
+  Future<bool> updatePreferences(Map<String, dynamic> data) async {
+    try {
+      _isLoading.value = true;
+      final response = await _apiService.updatePreferences(data);
+      if (response['id'] != null) {
+        final user = User.fromJson(response);
+        _currentUser.value = user;
+        await _sessionService.storeUser(user);
         return true;
       }
       return false;

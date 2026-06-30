@@ -2,6 +2,7 @@ import 'package:get/get.dart';
 import 'package:frontend/core/services/api_service.dart';
 import 'package:frontend/core/models/user.dart';
 import 'package:frontend/core/constants/app_strings.dart';
+import 'package:frontend/routes/app_routes.dart';
 
 class DoctorPatientListViewModel extends GetxController {
   final ApiService _apiService = Get.find<ApiService>();
@@ -40,6 +41,9 @@ class DoctorPatientListViewModel extends GetxController {
 
   void navigateToPatientReports(int patientId) {
     // Navigate to consultation history filtered by patient
-    Get.toNamed('/consultation-history', arguments: {'patientId': patientId});
+    Get.toNamed(
+      AppRoutes.consultationHistory,
+      arguments: {'patientId': patientId},
+    );
   }
 }

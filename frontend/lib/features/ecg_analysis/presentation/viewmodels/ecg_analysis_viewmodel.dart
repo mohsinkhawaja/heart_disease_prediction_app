@@ -5,12 +5,14 @@ import 'package:frontend/features/patient_dashboard/dashboard/presentation/viewm
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
+// ignore: avoid_web_libraries_in_flutter
+import 'package:universal_html/html.dart' as html;
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/services/api_service.dart';
 import '../../../../core/models/ecg_record.dart';
 import '../../../../routes/app_routes.dart';
-import '../../../../core/utils/web_file_downloader_export.dart';
 
 class ECGAnalysisViewModel extends GetxController {
   final ApiService _apiService = Get.find<ApiService>();
@@ -231,13 +233,15 @@ class ECGAnalysisViewModel extends GetxController {
     try {
       isLoading.value = true;
       loadingMessage.value = 'Generating report...';
-      // Fetch overrides if any from PatientHomeViewModel
+
+      // Fetch overrides
       Map<String, dynamic>? overrides;
       if (Get.isRegistered<PatientHomeViewModel>()) {
         overrides =
             Get.find<PatientHomeViewModel>().getCurrentReportOverrides();
-        if (overrides.isEmpty) overrides = null;
+        if (overrides != null && overrides.isEmpty) overrides = null;
       }
+
       await _apiService.generateEcgReport(
         record.id,
         includeAiAnalysis: true,
@@ -246,30 +250,44 @@ class ECGAnalysisViewModel extends GetxController {
         overrides: overrides,
         enhanced: true,
       );
+
       loadingMessage.value = 'Downloading PDF...';
       final response = await _apiService.downloadEcgReportRaw(record.id);
       final bytes = response.bodyBytes;
 
       if (kIsWeb) {
-        // Web: Trigger browser download
-        WebFileDownloader.downloadBytes(
-          bytes,
-          'ECG_Report_${record.id}_${DateTime.now().millisecondsSinceEpoch}.pdf',
+        // Web download (Now works because of universal_html)
+        final blob = html.Blob([bytes]);
+        final url = html.Url.createObjectUrlFromBlob(blob);
+        html.AnchorElement(href: url)
+          ..setAttribute(
+            'download',
+            'ECG_Report_${record.id}_${DateTime.now().millisecondsSinceEpoch}.pdf',
+          )
+          ..click();
+        html.Url.revokeObjectUrl(url);
+
+        Get.snackbar(
+          AppStrings.success,
+          'Report downloaded',
+          snackPosition: SnackPosition.BOTTOM,
         );
       } else {
         // Mobile: Save to documents directory
         final directory = await getApplicationDocumentsDirectory();
         final filePath =
             '${directory.path}/ECG_Report_${record.id}_${DateTime.now().millisecondsSinceEpoch}.pdf';
+
+        // Use 'io.File' explicitly
         final file = io.File(filePath);
         await file.writeAsBytes(bytes, flush: true);
-      }
 
-      Get.snackbar(
-        AppStrings.success,
-        kIsWeb ? 'Report downloaded' : 'Report saved to documents folder',
-        snackPosition: SnackPosition.BOTTOM,
-      );
+        Get.snackbar(
+          AppStrings.success,
+          'Report saved to documents folder',
+          snackPosition: SnackPosition.BOTTOM,
+        );
+      }
     } catch (e) {
       Get.snackbar(
         AppStrings.error,
@@ -300,21 +318,46 @@ class ECGAnalysisViewModel extends GetxController {
   }
 
   /// Share ECG results
-  void shareResults() {
-    Get.snackbar(
-      AppStrings.info,
-      'Share feature coming soon',
-      snackPosition: SnackPosition.BOTTOM,
-    );
+  Future<void> shareResults() async {
+    final record = analysisResult.value;
+    if (record == null) return;
+    final summary = StringBuffer('ECG Analysis Result\n');
+    summary.writeln('Prediction: ${record.aiPrediction ?? "Pending"}');
+    if (record.confidenceScore != null) {
+      summary.writeln(
+        'Confidence: ${(record.confidenceScore! * 100).toStringAsFixed(1)}%',
+      );
+    }
+    summary.writeln('Priority: ${record.priorityLevel}');
+    summary.writeln('Date: ${record.createdAt.toLocal().toString().split('.')[0]}');
+    if (record.isReviewed && record.doctorDiagnosis != null) {
+      summary.writeln('Doctor diagnosis: ${record.doctorDiagnosis}');
+    }
+    await SharePlus.instance.share(ShareParams(text: summary.toString()));
   }
 
-  /// Consult with doctor
-  void consultDoctor() {
-    Get.snackbar(
-      AppStrings.info,
-      'Doctor consultation feature coming soon',
-      snackPosition: SnackPosition.BOTTOM,
-    );
+  /// Consult with doctor (lightweight notify-flow)
+  Future<void> consultDoctor() async {
+    final record = analysisResult.value;
+    try {
+      isLoading.value = true;
+      final response = await _apiService.requestDoctorConsultation(
+        recordId: record?.id,
+      );
+      Get.snackbar(
+        response['doctor_notified'] == true ? AppStrings.success : AppStrings.info,
+        response['message'] ?? 'Consultation request sent',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+    } catch (e) {
+      Get.snackbar(
+        AppStrings.error,
+        'Failed to request consultation',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+    } finally {
+      isLoading.value = false;
+    }
   }
 
   /// Reset form

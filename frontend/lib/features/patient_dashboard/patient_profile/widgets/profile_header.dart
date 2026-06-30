@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/constants/app_colors.dart';
 import '../../../../../core/constants/app_fonts.dart';
 import '../../../../../core/models/user.dart';
+import '../../../../../core/services/api_service.dart';
 
 class ProfileHeader extends StatelessWidget {
   final User? user;
@@ -43,13 +44,20 @@ class ProfileHeader extends StatelessWidget {
                   child: CircleAvatar(
                     radius: 47,
                     backgroundColor: Colors.transparent,
-                    child: Text(
-                      user?.initials ?? 'P',
-                      style: AppFonts.headlineLarge.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
+                    backgroundImage: user?.profilePictureUrl != null
+                        ? NetworkImage(
+                            '${ApiService.baseUrl}${user!.profilePictureUrl}',
+                          )
+                        : null,
+                    child: user?.profilePictureUrl == null
+                        ? Text(
+                            user?.initials ?? 'P',
+                            style: AppFonts.headlineLarge.copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          )
+                        : null,
                   ),
                 ),
                 if (onAvatarTap != null)

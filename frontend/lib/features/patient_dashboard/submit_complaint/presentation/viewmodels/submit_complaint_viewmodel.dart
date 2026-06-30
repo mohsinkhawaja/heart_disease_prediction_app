@@ -50,8 +50,40 @@ class SubmitComplaintViewModel extends GetxController {
       final response = await _apiService.submitComplaint(complaintData);
 
       if (response['id'] != null) {
-        Get.snackbar(AppStrings.success, AppStrings.complaintSubmitted);
-        Get.back();
+        // Show success confirmation dialog
+        await Get.dialog(
+          AlertDialog(
+            title: const Text(AppStrings.success),
+            content: const Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.check_circle_outline, color: Colors.green, size: 64),
+                SizedBox(height: 16),
+                Text(
+                  'Your complaint has been successfully submitted and sent to the admin for review.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 16),
+                ),
+                SizedBox(height: 8),
+                Text(
+                  'You will be notified once it has been processed.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 14, color: Colors.grey),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Get.back(); // Close dialog
+                  Get.back(); // Go back to previous screen
+                },
+                child: const Text(AppStrings.ok),
+              ),
+            ],
+          ),
+          barrierDismissible: false,
+        );
       }
     } on ApiException catch (e) {
       Get.snackbar(AppStrings.error, e.message);

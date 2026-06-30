@@ -16,6 +16,11 @@ class User {
   final String? profilePictureUrl;
   final String? authProvider;
 
+  // Notification / privacy preferences
+  final bool notificationsEnabled;
+  final bool emailNotificationsEnabled;
+  final String profileVisibility;
+
   // Patient-specific fields
   final int? age;
   final String? gender;
@@ -61,6 +66,9 @@ class User {
     this.consultationFee,
     this.rating,
     this.totalRatings,
+    this.notificationsEnabled = true,
+    this.emailNotificationsEnabled = true,
+    this.profileVisibility = 'standard',
   });
 
   factory User.fromJson(Map<String, dynamic> json) {
@@ -98,6 +106,9 @@ class User {
       consultationFee: json['consultation_fee']?.toDouble(),
       rating: json['rating']?.toDouble(),
       totalRatings: json['total_ratings'],
+      notificationsEnabled: json['notifications_enabled'] ?? true,
+      emailNotificationsEnabled: json['email_notifications_enabled'] ?? true,
+      profileVisibility: json['profile_visibility'] ?? 'standard',
     );
   }
 
@@ -129,6 +140,9 @@ class User {
       'consultation_fee': consultationFee,
       'rating': rating,
       'total_ratings': totalRatings,
+      'notifications_enabled': notificationsEnabled,
+      'email_notifications_enabled': emailNotificationsEnabled,
+      'profile_visibility': profileVisibility,
     };
   }
 
@@ -160,6 +174,9 @@ class User {
     double? consultationFee,
     double? rating,
     int? totalRatings,
+    bool? notificationsEnabled,
+    bool? emailNotificationsEnabled,
+    String? profileVisibility,
   }) {
     return User(
       id: id ?? this.id,
@@ -189,6 +206,10 @@ class User {
       consultationFee: consultationFee ?? this.consultationFee,
       rating: rating ?? this.rating,
       totalRatings: totalRatings ?? this.totalRatings,
+      notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
+      emailNotificationsEnabled:
+          emailNotificationsEnabled ?? this.emailNotificationsEnabled,
+      profileVisibility: profileVisibility ?? this.profileVisibility,
     );
   }
 

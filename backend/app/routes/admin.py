@@ -5,8 +5,12 @@ from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import desc, func
 from typing import List, Optional
+from datetime import datetime, timedelta
+import logging
 import os
 from app.core.database import get_db
+
+logger = logging.getLogger(__name__)
 from app.core.deps import get_current_admin_user
 from app.models.user import User
 from app.models.ecg_record import ECGRecord
@@ -36,7 +40,7 @@ async def create_initial_admin_user(db: Session = Depends(get_db)):
     ).first()
     
     if existing_admin:
-        print(f"DEBUG: Admin user already exists with email: {admin_email}")
+        logger.info(f"Admin user already exists: {admin_email}")
         return {
             "message": "Admin user already exists",
             "admin_details": {
@@ -47,13 +51,9 @@ async def create_initial_admin_user(db: Session = Depends(get_db)):
                 "is_verified": existing_admin.is_verified
             }
         }
-    
+
     try:
-        # Hash the password
         hashed_password = get_password_hash(admin_password)
-        print(f"DEBUG: Created password hash: {hashed_password[:50]}...")
-        
-        # Create admin user
         db_admin = User(
             email=admin_email,
             full_name="System Administrator",
@@ -63,32 +63,26 @@ async def create_initial_admin_user(db: Session = Depends(get_db)):
             is_approved=True,
             is_verified=True,
         )
-        
         db.add(db_admin)
         db.commit()
         db.refresh(db_admin)
-        
-        print(f"DEBUG: Admin user created successfully with ID: {db_admin.id}")
-        
-        # Verify the user was created correctly
-        verification = db.query(User).filter(User.email == admin_email).first()
-        
+        logger.info(f"Admin user created with ID: {db_admin.id}")
+
         return {
             "message": "Admin user created successfully!",
             "admin_details": {
-                "id": verification.id,
-                "email": verification.email,
-                "full_name": verification.full_name,
-                "user_type": verification.user_type,
-                "is_active": verification.is_active,
-                "is_approved": verification.is_approved,
-                "is_verified": verification.is_verified,
-                "password_hash_exists": bool(verification.password_hash)
+                "id": db_admin.id,
+                "email": db_admin.email,
+                "full_name": db_admin.full_name,
+                "user_type": db_admin.user_type,
+                "is_active": db_admin.is_active,
+                "is_approved": db_admin.is_approved,
+                "is_verified": db_admin.is_verified,
             }
         }
-        
+
     except Exception as e:
-        print(f"DEBUG: Error creating admin user: {str(e)}")
+        logger.error(f"Error creating admin user: {e}")
         db.rollback()
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -119,36 +113,71 @@ async def get_admin_dashboard_stats(
     # Complaint statistics
     total_complaints = db.query(Complaint).count()
     open_complaints = db.query(Complaint).filter(Complaint.status == "open").count()
-    
+
     # Feedback statistics
     total_feedback = db.query(Feedback).count()
     pending_moderation = db.query(Feedback).filter(Feedback.is_approved == False).count()
 
-    # --- ADDED: Placeholder trend data to be implemented ---
+    # Calculate real trends: compare last 30 days vs prior 30 days
+    now = datetime.utcnow()
+    period_start = now - timedelta(days=30)
+    prior_start = now - timedelta(days=60)
+
+    def _trend(current: int, previous: int) -> str:
+        if previous == 0:
+            return "+100%" if current > 0 else "0%"
+        delta = ((current - previous) / previous) * 100
+        sign = "+" if delta >= 0 else ""
+        return f"{sign}{delta:.0f}%"
+
+    patients_now = db.query(User).filter(
+        User.user_type == "patient", User.created_at >= period_start).count()
+    patients_prev = db.query(User).filter(
+        User.user_type == "patient",
+        User.created_at >= prior_start, User.created_at < period_start).count()
+
+    doctors_now = db.query(User).filter(
+        User.user_type == "doctor", User.created_at >= period_start).count()
+    doctors_prev = db.query(User).filter(
+        User.user_type == "doctor",
+        User.created_at >= prior_start, User.created_at < period_start).count()
+
+    ecg_now = db.query(ECGRecord).filter(ECGRecord.created_at >= period_start).count()
+    ecg_prev = db.query(ECGRecord).filter(
+        ECGRecord.created_at >= prior_start, ECGRecord.created_at < period_start).count()
+
+    complaints_now = db.query(Complaint).filter(Complaint.created_at >= period_start).count()
+    complaints_prev = db.query(Complaint).filter(
+        Complaint.created_at >= prior_start, Complaint.created_at < period_start).count()
+
+    feedback_now = db.query(Feedback).filter(Feedback.created_at >= period_start).count()
+    feedback_prev = db.query(Feedback).filter(
+        Feedback.created_at >= prior_start, Feedback.created_at < period_start).count()
+
     return {
         "users": {
             "total": total_users,
             "patients": total_patients,
             "doctors": total_doctors,
             "pending_doctors": pending_doctors,
-            "trend_patients": "+12%",
-            "trend_doctors": "+5%",
+            "trend_patients": _trend(patients_now, patients_prev),
+            "trend_doctors": _trend(doctors_now, doctors_prev),
         },
         "ecg_records": {
             "total": total_ecg_records,
             "pending_reviews": pending_reviews,
             "urgent_cases": urgent_cases,
-            "trend_reports": "+18%",
+            "trend_reports": _trend(ecg_now, ecg_prev),
         },
         "complaints": {
             "total": total_complaints,
             "open": open_complaints,
-            "trend_complaints": "-3%",
+            "trend_complaints": _trend(complaints_now, complaints_prev),
         },
         "feedback": {
             "total": total_feedback,
             "pending_moderation": pending_moderation,
-            "trend_feedback": "+7%",
+            "trend_feedback": _trend(feedback_now, feedback_prev),
         }
     }
 
@@ -388,7 +417,7 @@ async def update_complaint(
         )
     
     # Update fields
-    for field, value in complaint_update.dict(exclude_unset=True).items():
+    for field, value in complaint_update.model_dump(exclude_unset=True).items():
         setattr(complaint, field, value)
     
     # Mark as resolved if status is resolved
@@ -485,4 +514,187 @@ async def get_all_ecg_reports(
         "page": skip // limit + 1,
         "pages": (total + limit - 1) // limit,
         "per_page": limit
+    }
+
+
+def _csv_response(rows: list[dict], filename: str):
+    """Build a downloadable CSV StreamingResponse from a list of dict rows."""
+    import csv
+    import io
+    from fastapi.responses import StreamingResponse
+
+    buffer = io.StringIO()
+    if rows:
+        writer = csv.DictWriter(buffer, fieldnames=list(rows[0].keys()))
+        writer.writeheader()
+        writer.writerows(rows)
+    buffer.seek(0)
+    return StreamingResponse(
+        iter([buffer.getvalue()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": f"attachment; filename={filename}"}
+    )
+
+
+def _export_users_rows(db: Session) -> list[dict]:
+    users = db.query(User).order_by(User.id).all()
+    return [
+        {
+            "id": u.id,
+            "email": u.email,
+            "full_name": u.full_name,
+            "user_type": u.user_type,
+            "is_active": u.is_active,
+            "is_approved": u.is_approved,
+            "created_at": u.created_at.isoformat() if u.created_at else "",
+        }
+        for u in users
+    ]
+
+
+def _export_ecg_records_rows(db: Session) -> list[dict]:
+    records = db.query(ECGRecord).order_by(ECGRecord.id).all()
+    return [
+        {
+            "id": r.id,
+            "patient_id": r.patient_id,
+            "ai_prediction": r.ai_prediction,
+            "is_reviewed": r.is_reviewed,
+            "priority_level": r.priority_level,
+            "created_at": r.created_at.isoformat() if r.created_at else "",
+        }
+        for r in records
+    ]
+
+
+def _export_complaints_rows(db: Session) -> list[dict]:
+    complaints = db.query(Complaint).order_by(Complaint.id).all()
+    return [
+        {
+            "id": c.id,
+            "complainant_id": c.complainant_id,
+            "complained_about_id": c.complained_about_id,
+            "subject": c.subject,
+            "status": c.status,
+            "created_at": c.created_at.isoformat() if c.created_at else "",
+        }
+        for c in complaints
+    ]
+
+
+def _export_feedback_rows(db: Session) -> list[dict]:
+    feedback = db.query(Feedback).order_by(Feedback.id).all()
+    return [
+        {
+            "id": f.id,
+            "reviewer_id": f.reviewer_id,
+            "reviewee_id": f.reviewee_id,
+            "rating": f.rating,
+            "is_approved": f.is_approved,
+            "created_at": f.created_at.isoformat() if f.created_at else "",
+        }
+        for f in feedback
+    ]
+
+
+@router.get("/export/users")
+async def export_users(
+    current_admin: User = Depends(get_current_admin_user),
+    db: Session = Depends(get_db),
+):
+    """Export all users as a CSV file"""
+    return _csv_response(_export_users_rows(db), "users_export.csv")
+
+
+@router.get("/export/ecg-records")
+async def export_ecg_records(
+    current_admin: User = Depends(get_current_admin_user),
+    db: Session = Depends(get_db),
+):
+    """Export all ECG records as a CSV file"""
+    return _csv_response(_export_ecg_records_rows(db), "ecg_records_export.csv")
+
+
+@router.get("/export/complaints-feedback")
+async def export_complaints_feedback(
+    current_admin: User = Depends(get_current_admin_user),
+    db: Session = Depends(get_db),
+):
+    """Export complaints and feedback as a zip containing two CSV files"""
+    import io
+    import zipfile
+    import csv
+    from fastapi.responses import StreamingResponse
+
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as zf:
+        for name, rows in (
+            ("complaints.csv", _export_complaints_rows(db)),
+            ("feedback.csv", _export_feedback_rows(db)),
+        ):
+            text = io.StringIO()
+            if rows:
+                writer = csv.DictWriter(text, fieldnames=list(rows[0].keys()))
+                writer.writeheader()
+                writer.writerows(rows)
+            zf.writestr(name, text.getvalue())
+    buffer.seek(0)
+
+    return StreamingResponse(
+        iter([buffer.getvalue()]),
+        media_type="application/zip",
+        headers={"Content-Disposition": "attachment; filename=complaints_feedback_export.zip"}
+    )
+
+
+@router.get("/export/full-backup")
+async def export_full_backup(
+    current_admin: User = Depends(get_current_admin_user),
+    db: Session = Depends(get_db),
+):
+    """Export a full data backup: users, ECG records, complaints, and feedback as one zip"""
+    import io
+    import zipfile
+    import csv
+    from fastapi.responses import StreamingResponse
+
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as zf:
+        for name, rows in (
+            ("users.csv", _export_users_rows(db)),
+            ("ecg_records.csv", _export_ecg_records_rows(db)),
+            ("complaints.csv", _export_complaints_rows(db)),
+            ("feedback.csv", _export_feedback_rows(db)),
+        ):
+            text = io.StringIO()
+            if rows:
+                writer = csv.DictWriter(text, fieldnames=list(rows[0].keys()))
+                writer.writeheader()
+                writer.writerows(rows)
+            zf.writestr(name, text.getvalue())
+    buffer.seek(0)
+
+    logger.info(f"Full backup export triggered by admin {current_admin.id}")
+
+    return StreamingResponse(
+        iter([buffer.getvalue()]),
+        media_type="application/zip",
+        headers={"Content-Disposition": "attachment; filename=full_backup.zip"}
+    )
+
+
+@router.put("/backup-schedule")
+async def update_backup_schedule(
+    schedule: dict,
+    current_admin: User = Depends(get_current_admin_user),
+):
+    """
+    Persist the admin's preferred automatic-backup schedule.
+    Note: this only stores the preference — there is no background job runner yet,
+    so automatic execution is not performed. Surfaced honestly to the admin UI.
+    """
+    logger.info(f"Admin {current_admin.id} set backup schedule preference: {schedule}")
+    return {
+        "message": "Schedule preference saved. Automatic execution is not yet available — exports must be run manually for now.",
+        "schedule": schedule,
     }

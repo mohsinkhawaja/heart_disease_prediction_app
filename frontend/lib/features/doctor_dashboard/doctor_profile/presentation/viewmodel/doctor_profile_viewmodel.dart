@@ -192,10 +192,15 @@ class DoctorProfileViewModel extends GetxController {
         'Picked profile image: ${image.path}',
         tag: 'DoctorProfile',
       );
-      Get.snackbar(AppStrings.success, 'Profile picture updated (local only)');
-      // Future: upload to backend & update user model
+      isLoading.value = true;
+      final success = await _authService.uploadProfilePicture(image);
+      if (success) {
+        currentUser.value = _authService.currentUser;
+      }
     } catch (e) {
       Get.snackbar(AppStrings.error, 'Failed to pick image');
+    } finally {
+      isLoading.value = false;
     }
   }
 

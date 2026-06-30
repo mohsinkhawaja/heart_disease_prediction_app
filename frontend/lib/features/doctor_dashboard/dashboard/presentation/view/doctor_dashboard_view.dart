@@ -7,6 +7,7 @@ import 'package:frontend/core/shared_widgets/loading_overlay.dart';
 import 'package:frontend/features/doctor_dashboard/dashboard/presentation/viewmodels/doctor_dashboard_viewmodel.dart';
 import 'package:frontend/features/patient_dashboard/widgets/dashboard_card.dart';
 import 'package:frontend/features/patient_dashboard/widgets/recent_activity_card.dart';
+import 'package:frontend/routes/app_routes.dart';
 import 'package:get/get.dart';
 
 class DoctorDashboardView extends GetView<DoctorDashboardViewModel> {
@@ -19,7 +20,7 @@ class DoctorDashboardView extends GetView<DoctorDashboardViewModel> {
         title: AppStrings.doctor,
         actions: [
           IconButton(
-            onPressed: () {},
+            onPressed: () => Get.toNamed(AppRoutes.notifications),
             icon: const Icon(Icons.notifications_outlined),
           ),
           PopupMenuButton<String>(
