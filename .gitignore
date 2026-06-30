@@ -40,9 +40,19 @@ backend/reports/*
 !backend/reports/.gitkeep
 backend/data/*
 !backend/data/.gitkeep
+backend/uploads/
 
 # Model checkpoints (keep only final models)
 *.ckpt
 *.pt
 !*_finetuned*.pth
 !*_final*.pth
+
+# Training/test datasets - never needed at inference time, must not be committed
+backend/ai_models/ecg_image_model/ECG_Image_data/
+backend/ai_models/ecg_image_model/ecg_images/
+
+# Accidental archive/dependency commits
+node_modules/
+*.rar
+*.zip
