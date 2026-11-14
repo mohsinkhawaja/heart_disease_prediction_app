@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/constants/app_colors.dart';
-import '../../../../core/constants/app_fonts.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_fonts.dart';
 
 class AuthButton extends StatelessWidget {
   final String text;
@@ -61,9 +61,7 @@ class AuthButton extends StatelessWidget {
           foregroundColor: txtColor,
           disabledBackgroundColor: AppColors.greyLight,
           disabledForegroundColor: AppColors.textSecondary,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(8),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           padding: const EdgeInsets.symmetric(horizontal: 24),
           elevation: 2,
         ),

@@ -1,91 +1,118 @@
-# ❤️ Cardiac AI — AI-Powered ECG Analysis & Heart Health Platform
+# Cardiac AI — Academic ECG Application
 
-An AI-assisted, doctor-validated cardiac care platform built for markets most health-tech products ignore. Patients get instant ECG analysis, camera-based heart rate monitoring, and emergency response tools — all reviewed and signed off by verified doctors, in English, Urdu, Arabic, or Hindi.
+A software engineering project combining a Flutter client, a Python FastAPI API, database-backed records and a PyTorch ECG-image classifier. It includes patient, doctor-review and administration workflows in the source.
 
-**📦 Latest Release:** [Download the latest APK](https://github.com/mohsinkhawaja/heart_disease_prediction_app/releases/latest)
+This is an academic/development prototype. The repository does not establish clinical accuracy, medical-device approval, production reliability or that every workflow is complete. Doctor-review screens are application workflows, not evidence of clinical validation. Use synthetic/non-sensitive test data when exploring the code.
 
----
+## Repository map
 
-## 🎯 Project Goal
+| Folder | Purpose |
+| --- | --- |
+| `frontend/` | Flutter client, GetX state/routing, API integration and role-specific screens |
+| `backend/app/` | FastAPI routes, SQLAlchemy models, authentication, file storage and services |
+| `backend/ai_models/` | ECG preprocessing/inference code and included model checkpoints |
+| `backend/alembic/` | Database migration history |
+| `backend/tests/` | Existing backend tests and diagnostic scripts; inspect before running |
+| `backend/scripts/` | Local database/admin/model utilities |
 
-Heart disease is one of the leading causes of death in South Asia, and a large share of patients never get timely access to a cardiologist. This project closes part of that gap: a mobile-first platform where a patient can upload an ECG image and get an AI-powered read in seconds, backed by a real doctor's review — not a black-box diagnosis.
+The `.pth` checkpoints are large, so cloning may take longer than for a typical Flutter-only repository. Training data and a reproducible full training pipeline are not claimed to be included.
 
-The platform is built end-to-end as a solo engineering effort: a Flutter mobile app, a FastAPI backend, a PyTorch ML pipeline, and full production infrastructure (auth, storage, migrations, moderation, analytics) — designed to be demo-ready for investors, clinics, and telehealth platforms evaluating it for acquisition or licensing.
+## Requirements
 
-**Core principle:** AI-assisted, doctor-validated. The model classifies; a verified human doctor confirms and prescribes.
+- Git; Python **3.12** with virtual-environment support.
+- Flutter **3.44.0** / Dart 3 for the reviewed client revision.
+- A target device and its Flutter platform tools. Android needs the Android SDK; iOS needs macOS/Xcode.
+- PostgreSQL for exercising the migration/deployment path. SQLite is available for a local API smoke run.
 
----
+## 1. Download
 
-## 👥 Roles & Feature Sets
+```sh
+git clone https://github.com/mohsinkhawaja/heart_disease_prediction_app.git
+cd heart_disease_prediction_app
+```
 
-The app ships three fully built role flows, each with its own dashboard, permissions, and capabilities.
+## 2. Run the backend locally
 
-### 🧑‍⚕️ Patient
-- **ECG image upload & AI classification** — upload an ECG photo and get an instant classification into one of four cardiac categories (Normal / Abnormal Heartbeat / History of MI / Myocardial Infarction) via a PyTorch ResNet18 model
-- **Camera-based heart rate monitor** — no wearable required; extracts BPM and heart rate variability from fingertip PPG signal captured via the phone camera, and flags bradycardia, tachycardia, or irregular rhythm
-- **Emergency SOS** — one-tap alert that emails the patient's assigned doctor a live GPS location (Google Maps link) for urgent situations
-- **Symptom checker** — guided intake that also pre-fills priority/urgency flags on submitted ECG uploads
-- **Digital prescriptions & PDF reports** — receive doctor-reviewed prescriptions and download official PDF ECG reports
-- **Multilingual UI** — full support for English, Urdu, Arabic, and Hindi, including right-to-left (RTL) layout
+Open a terminal in `backend/`:
 
-### 🩺 Doctor
-- **Credential verification** — doctors upload licensing/credential documents for admin approval before they can practice on the platform
-- **Review queue** — view incoming patient ECG submissions and AI classification results
-- **Digital prescriptions** — issue and sign off on prescriptions tied to each patient case
-- **Real-time notifications** — WebSocket-based alerts for new cases and SOS triggers from assigned patients
-- **Patient history access** — review a patient's prior ECG results and symptom reports
+```sh
+python -m venv .venv
+```
 
-### 🛡️ Admin
-- **Doctor approval workflow** — review and approve/reject doctor credential submissions
-- **Moderation tools** — handle complaints and flagged content across the platform
-- **Real-time analytics dashboard** — platform-wide usage and health metrics
-- **Data export** — CSV/ZIP export tools for platform data
-- **Audit logging** — full audit trail middleware across sensitive actions
+Activate with `.venv\Scripts\Activate.ps1` on Windows PowerShell, or `source .venv/bin/activate` on macOS/Linux. You can also invoke the environment's Python directly if activation is restricted.
 
----
+```sh
+python -m pip install -r requirements.txt
+```
 
-## 🛠️ Tech Stack
+Copy `.env.example` to `.env` using your file manager. The example uses a **local SQLite** file for a first smoke run. Generate a new secret:
 
-| Layer | Technology |
-|---|---|
-| **Frontend** | Flutter (GetX for state management, routing, DI & translations) |
-| **Backend** | FastAPI (Python), WebSockets for real-time notifications |
-| **Database** | PostgreSQL, Alembic migrations |
-| **Machine Learning** | PyTorch, ResNet18 (CUDA-accelerated with CPU fallback) |
-| **Auth** | JWT, Google OAuth, OTP-based password reset, `flutter_secure_storage` on-device |
-| **File Storage** | Cloudflare R2 (S3-compatible) |
-| **PDF Generation** | ReportLab |
-| **Security/Infra Middleware** | Rate limiting, CORS, trusted hosts, audit logging |
+```sh
+python -c "import secrets; print(secrets.token_urlsafe(32))"
+```
 
-### Deployment
-| Component | Platform |
-|---|---|
-| Backend (FastAPI, Docker) | [Render](https://render.com) — free web service |
-| Database | [Neon](https://neon.tech) — free serverless PostgreSQL |
-| File storage | [Cloudflare R2](https://www.cloudflare.com/products/r2/) — 10GB free tier |
-| Mobile builds | GitHub Actions → auto-published to GitHub Releases |
+Paste that generated value into your local `SECRET_KEY`. Do not commit `.env`. SMTP and R2 are optional; leave them unconfigured for an isolated local demo. Local files are written under the backend working directory.
 
----
+```sh
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+```
 
-## 📲 Getting Started
+Open http://127.0.0.1:8000/health and http://127.0.0.1:8000/docs. Run from `backend/` so relative model, database and upload paths resolve correctly. Tables are created on startup for the local prototype. This does not mean every database-specific workflow has been verified on SQLite.
 
-The latest signed Android APK is always available from GitHub Releases:
+For PostgreSQL, set your own `DATABASE_URL` in `.env` and run `python -m alembic upgrade head` against an empty development database. Inspect the migration history before pointing it at existing data.
 
-**[⬇️ Download Latest Release](https://github.com/mohsinkhawaja/heart_disease_prediction_app/releases/latest)**
+Optional local administrator: after creating tables, run `python scripts/create_admin.py`. It prompts for your own email/password without printing the password. It does not create a production service account automatically.
 
-> Note: this is a debug-signed sideload build, not a Play Store distribution — enable "install from unknown sources" on your Android device to install it.
+## 3. Run the Flutter client
 
----
+Open another terminal:
 
-## 🤝 Interested in this project?
+```sh
+cd frontend
+flutter pub get
+flutter devices
+flutter run --dart-define=API_BASE_URL=http://127.0.0.1:8000
+```
 
-This platform is open to:
-- **Investors & funding partners** interested in accessible digital health for emerging markets
-- **Clinics, hospitals & telehealth platforms** looking to acquire or license a ready-built solution
-- **Cardiologists & healthtech collaborators** who want to help push clinical validation further
+Choose a device ID from `flutter devices`, or add `-d chrome` for a web preview. Use a reachable API address:
 
-Feel free to open an issue or reach out directly for a live demo and technical walkthrough.
+| Client target | Local backend address |
+| --- | --- |
+| Browser or desktop on the server computer | `http://127.0.0.1:8000` |
+| Android emulator | `http://10.0.2.2:8000` |
+| Physical phone | The development computer's LAN address; run the development API on `0.0.0.0` only when intentionally testing on that LAN |
 
----
+For a fixed web origin, add `--web-port 8080` and include that origin in your local CORS configuration. Do not point a downloaded client at another person's production backend. Network permission/cleartext-HTTP policies vary by platform; use the platform's development setup or HTTPS where required.
 
-*Built solo, end-to-end — frontend, backend, ML pipeline, and infrastructure.*
+## Configuration boundaries
+
+- Email, Google OAuth, remote object storage and real device integrations need their own configuration and are not required merely to inspect the code.
+- Model inference uses the included checkpoints; model loading or dependency failures must be surfaced as errors, not presented as medical conclusions.
+- Debug APK/release links, if present under GitHub Releases, are separate artifacts and may represent an older commit. The source instructions above are the reproducible starting point.
+- Local demo storage and defaults are not a production deployment/security review. Review authentication, access controls, storage, secrets, logging and model validation before any real-world deployment.
+
+## Verification
+
+Frontend checks:
+
+```sh
+cd frontend
+flutter analyze --no-fatal-infos --no-fatal-warnings
+flutter test
+```
+
+Backend syntax check from `backend/`:
+
+```sh
+python -m compileall -q app ai_models
+```
+
+Use `/health` and `/docs` for a first local API smoke test. Existing `backend/tests/` includes diagnostic scripts with environment assumptions; do not run every script against a real database or production API. Passing source checks does not validate medical performance, external integrations or every mobile workflow.
+
+See [backend/README.md](backend/README.md), [frontend/README.md](frontend/README.md), and the existing architecture documents for more detail. Deployment notes are historical guidance and must be rechecked against current provider behavior and your own account configuration.
+
+Install the Flutter SDK in a path without spaces (for example `C:/dev/flutter`) to avoid Windows native-asset hook issues. Your project folder can remain separate from the SDK.
+
+## Known implementation limits
+
+The current `AudioService` includes simulated recording/playback behavior rather than a complete native audio capture pipeline. Provider integrations, clinical performance, notifications and device-specific workflows require separate validation. The setup guide describes a runnable development checkout; it does not assert that every feature is production-complete.

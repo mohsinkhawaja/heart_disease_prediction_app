@@ -1,18 +1,14 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/constants/app_colors.dart';
-import '../../../../core/constants/app_fonts.dart';
-import '../../../../core/models/ecg_record.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_fonts.dart';
+import '../../../core/models/ecg_record.dart';
 
 class RecentActivityCard extends StatelessWidget {
   final ECGRecord ecgRecord;
   final VoidCallback? onTap;
 
-  const RecentActivityCard({
-    super.key,
-    required this.ecgRecord,
-    this.onTap,
-  });
+  const RecentActivityCard({super.key, required this.ecgRecord, this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -39,9 +35,9 @@ class RecentActivityCard extends StatelessWidget {
                   size: 24,
                 ),
               ),
-              
+
               const SizedBox(width: 16),
-              
+
               // Content
               Expanded(
                 child: Column(
@@ -85,7 +81,7 @@ class RecentActivityCard extends StatelessWidget {
                   ],
                 ),
               ),
-              
+
               // Arrow
               const Icon(
                 Icons.arrow_forward_ios,
@@ -102,16 +98,13 @@ class RecentActivityCard extends StatelessWidget {
   Widget _buildStatusChip() {
     final color = _getStatusColor();
     final text = _getStatusText();
-    
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: color.withValues(alpha: 0.3),
-          width: 1,
-        ),
+        border: Border.all(color: color.withValues(alpha: 0.3), width: 1),
       ),
       child: Text(
         text,
@@ -127,7 +120,7 @@ class RecentActivityCard extends StatelessWidget {
     if (ecgRecord.requiresImmediateAttention) {
       return AppColors.error;
     }
-    
+
     switch (ecgRecord.priorityLevel) {
       case 'urgent':
         return AppColors.error;
@@ -156,7 +149,7 @@ class RecentActivityCard extends StatelessWidget {
     if (ecgRecord.requiresImmediateAttention) {
       return 'Urgent';
     }
-    
+
     if (ecgRecord.isReviewed) {
       return 'Reviewed';
     } else if (ecgRecord.aiPrediction != null) {

@@ -3,8 +3,8 @@ import 'package:file_picker/file_picker.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
-import '../../../../core/constants/app_colors.dart';
-import '../../../../core/constants/app_fonts.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_fonts.dart';
 
 class FileUploadField extends StatelessWidget {
   final String label;

@@ -1,17 +1,21 @@
-# frontend
+# Flutter client
 
-A new Flutter project.
+See the [root README](../README.md) for the backend and address table. Run Flutter commands in this `frontend/` folder.
 
-## Getting Started
+```sh
+flutter pub get
+flutter devices
+flutter run --dart-define=API_BASE_URL=http://127.0.0.1:8000
+```
 
-This project is a starting point for a Flutter application.
+For Android emulation use `http://10.0.2.2:8000` instead. A physical phone needs the development computer's reachable address. The client is not a standalone diagnosis service; data/authentication workflows require the API. Do not rely on a historical hosted default URL.
 
-A few resources to get you started if this is your first Flutter project:
+`lib/core/` contains API services, constants, models and configuration; `lib/features/` contains feature screens/view models; `lib/routes/` defines routing. Assets are declared in `pubspec.yaml`.
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+```sh
+flutter analyze --no-fatal-infos --no-fatal-warnings
+flutter test
+flutter build apk --debug --dart-define=API_BASE_URL=YOUR_DEVELOPMENT_API
+```
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
-# heart_disease_prediction_app_copy
+Use Flutter 3.44.0 for the reviewed revision. Android/iOS camera, location, notification, file and storage behavior needs device/platform testing. A debug APK is not a signed production release. No clinical accuracy or medical-device approval is established by building this client.

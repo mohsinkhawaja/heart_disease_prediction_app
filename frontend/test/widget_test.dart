@@ -3,21 +3,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/main.dart';
 import 'package:frontend/core/config/app_dependencies.dart';
 import 'package:get/get.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:frontend/core/bindings/initial_bindings.dart';
 
 void main() {
   setUp(() async {
     Get.testMode = true;
-    // Initialize dependencies
-    // We might need to mock things if they use platform channels
-    try {
-      // Mock NetworkService if needed, but let's try calling init first
-      // NetworkService uses GetConnect which relies on http, should be fine in test?
-      // But PathProvider (if used) will crash.
-      await AppDependencies.init();
-    } catch (e) {
-      print('Dependency init failed: $e');
-    }
+    FlutterSecureStorage.setMockInitialValues({});
+    InitialBindings().dependencies();
+    await AppDependencies.init();
   });
+
+  tearDown(() async => Get.reset());
 
   testWidgets('App initialization verification', (WidgetTester tester) async {
     // Attempt to pump the app

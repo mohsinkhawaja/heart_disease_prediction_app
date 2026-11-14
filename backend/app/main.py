@@ -103,7 +103,9 @@ app.add_middleware(
     allowed_hosts=settings.TRUSTED_HOSTS
 )
 
-# Mount static files
+# Mount static files. These directories do not exist in a fresh Git clone.
+for directory in ("ecg_images", "reports", "uploads/profile_pictures"):
+    os.makedirs(directory, exist_ok=True)
 app.mount("/static", StaticFiles(directory="ecg_images"), name="static")
 app.mount("/reports", StaticFiles(directory="reports"), name="reports")
 os.makedirs("uploads/profile_pictures", exist_ok=True)

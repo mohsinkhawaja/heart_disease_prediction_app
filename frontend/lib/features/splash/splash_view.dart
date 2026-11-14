@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../../../core/constants/app_colors.dart';
-import '../../../../../core/constants/app_strings.dart';
-import '../../../../../core/constants/app_fonts.dart';
-import '../../../../../core/services/auth_service.dart';
-import '../../../../../routes/app_routes.dart';
-import '../../../../../core/services/logger_service.dart';
+import '../../core/constants/app_colors.dart';
+import '../../core/constants/app_strings.dart';
+import '../../core/constants/app_fonts.dart';
+import '../../core/services/auth_service.dart';
+import '../../routes/app_routes.dart';
+import '../../core/services/logger_service.dart';
 
 class SplashView extends StatefulWidget {
   const SplashView({super.key});

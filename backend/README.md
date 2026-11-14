@@ -1,70 +1,26 @@
-# Backend Setup and Run Instructions
+# FastAPI backend
 
-This directory contains the FastAPI backend for the Heart Disease Prediction App.
+Start with the [repository quick start](../README.md). Run all commands from this `backend/` directory.
 
-## Prerequisites
+## Minimal local setup
 
-- Python 3.8+
-- PostgreSQL
-- Virtual environment (recommended)
+1. Create/activate a Python 3.12 virtual environment.
+2. Install `requirements.txt`. CPU PyTorch wheels are included; the download is substantial.
+3. Copy `.env.example` to `.env`, generate a fresh `SECRET_KEY`, and retain the local SQLite URL for a smoke run.
+4. Run `python -m uvicorn app.main:app --reload`.
+5. Visit `/health` and `/docs` on http://127.0.0.1:8000.
 
-## Setup
+The application creates local upload/report folders and development tables at startup. PostgreSQL users should configure `DATABASE_URL` and inspect/run `python -m alembic upgrade head` on an empty development database. SQLite smoke startup does not establish PostgreSQL migration compatibility.
 
-1.  **Create a virtual environment:**
+## Important files
 
-    ```bash
-    python -m venv venv
-    ```
+- `app/main.py`: ASGI application, middleware, routes and startup.
+- `app/core/config.py`: settings loaded from the local `.env` and environment.
+- `app/core/database.py`: SQLAlchemy engine/session configuration.
+- `app/routes/`: active role/API routes.
+- `app/services/`: authentication, storage, reports, ECG validation and ML service code.
+- `ai_models/ecg_predictor.py`: model loader/preprocessing used by the ML service.
+- `alembic/`: migration history.
+- `scripts/create_admin.py`: interactive local admin creation after tables exist.
 
-2.  **Activate the virtual environment:**
-
-    -   **Windows:**
-        ```bash
-        .\venv\Scripts\activate
-        ```
-    -   **macOS/Linux:**
-        ```bash
-        source venv/bin/activate
-        ```
-
-3.  **Install dependencies:**
-
-    ```bash
-    pip install -r requirements.txt
-    ```
-
-4.  **Configure Environment Variables:**
-
-    Create a `.env` file in the `backend` directory with the following variables:
-
-    ```env
-    DATABASE_URL=postgresql://user:password@localhost:5432/dbname
-    SECRET_KEY=your_secret_key
-    ALGORITHM=HS256
-    ACCESS_TOKEN_EXPIRE_MINUTES=30
-    ```
-
-    *Replace `user`, `password`, `localhost`, `dbname`, and `your_secret_key` with your actual values.*
-
-5.  **Run Database Migrations:**
-
-    ```bash
-    alembic upgrade head
-    ```
-
-## Running the Server
-
-To start the backend server, run:
-
-```bash
-uvicorn app.main:app --reload
-```
-
-The server will start at `http://127.0.0.1:8000`.
-
-## API Documentation
-
-Once the server is running, you can access the API documentation at:
-
--   Swagger UI: `http://127.0.0.1:8000/docs`
--   ReDoc: `http://127.0.0.1:8000/redoc`
+Optional R2/SMTP/OAuth values require your own provider configuration. Do not run diagnostic scripts against a production account. Keep `.env`, local databases, uploads, logs and keys outside Git. The project is an academic prototype and has no verified clinical deployment claim.

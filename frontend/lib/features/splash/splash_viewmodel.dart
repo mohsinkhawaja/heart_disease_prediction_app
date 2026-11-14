@@ -1,6 +1,6 @@
 import 'package:frontend/core/services/auth_service.dart';
 import 'package:get/get.dart';
-import '../../../../routes/app_routes.dart';
+import '../../routes/app_routes.dart';
 
 class SplashViewModel extends GetxController {
   final AuthService _authService = Get.find<AuthService>();

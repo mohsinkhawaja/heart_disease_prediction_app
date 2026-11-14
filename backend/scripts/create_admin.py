@@ -3,6 +3,7 @@ Script to create initial admin user for the application
 """
 import sys
 import os
+from getpass import getpass
 
 # Add the backend directory to the path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -16,8 +17,10 @@ def create_admin_user():
     db = SessionLocal()
     
     try:
-        admin_email = "admin@example.com"
-        admin_password = "Admin123!"
+        admin_email = input("Local admin email: ").strip()
+        admin_password = getpass("Local admin password (12+ characters): ")
+        if '@' not in admin_email or len(admin_password) < 12:
+            raise ValueError("Provide an email address and a password of at least 12 characters.")
         
         # Check if admin already exists
         existing_admin = db.query(User).filter(User.email == admin_email).first()
@@ -49,11 +52,8 @@ def create_admin_user():
         
         print(f"✅ Admin user created successfully!")
         print(f"   Email: {admin_user.email}")
-        print(f"   Password: {admin_password}")
         print(f"   ID: {admin_user.id}")
         print(f"\n🔐 Login credentials:")
-        print(f"   Email: admin@example.com")
-        print(f"   Password: Admin123!")
         
     except Exception as e:
         print(f"❌ Error creating admin user: {str(e)}")

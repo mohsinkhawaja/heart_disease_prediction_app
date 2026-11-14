@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/constants/app_colors.dart';
-import '../../../../core/constants/app_fonts.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_fonts.dart';
 
 class DashboardCard extends StatelessWidget {
   final String title;
@@ -49,11 +49,7 @@ class DashboardCard extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Icon(
-                    icon,
-                    color: color,
-                    size: 24,
-                  ),
+                  Icon(icon, color: color, size: 24),
                   if (onTap != null)
                     Icon(
                       Icons.arrow_forward_ios,
